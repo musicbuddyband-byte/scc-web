@@ -3,15 +3,18 @@
 import { createClient } from "@/lib/supabase/client";
 
 export function getAppBaseUrl() {
-  return (
+  let base =
     process.env.NEXT_PUBLIC_APP_URL ||
-    "https://as-estimate-git-main-iyara-studio.vercel.app"
-  );
+    "https://as-estimate-git-main-iyara-studio.vercel.app";
+
+  base = base.replace(/\/$/, "");
+  base = base.replace(/\/login$/i, "");
+
+  return base;
 }
 
 /**
  * เปิดแอปพร้อมส่ง session ปัจจุบันไปด้วย
- * เพื่อให้เข้าสู่ระบบด้วยบัญชีเดียวกับเว็บขาย
  */
 export async function openAppWithSession() {
   const supabase = createClient();
@@ -26,11 +29,12 @@ export async function openAppWithSession() {
     return;
   }
 
-  const hash = new URLSearchParams({
+  // ส่งทั้ง query + hash (กัน hash หายตอน redirect ของ Vercel / browser)
+  const params = new URLSearchParams({
     access_token: session.access_token,
     refresh_token: session.refresh_token,
-  }).toString();
+  });
 
-  // ใช้ hash ไม่ใส่ query เพื่อลดโอกาสโผล่ใน server log
-  window.location.href = `${base.replace(/\/$/, "")}/auth/handoff#${hash}`;
+  const url = `${base}/auth/handoff?${params.toString()}#${params.toString()}`;
+  window.location.assign(url);
 }
