@@ -155,12 +155,22 @@ export default function Navbar() {
                   </Link>
                 )}
 
-                <div className="flex items-center gap-2 text-sm text-slate-300">
+                <Link
+                  href="/account"
+                  className="flex items-center gap-2 text-sm text-slate-300 hover:text-white transition"
+                  title="โปรไฟล์ของฉัน"
+                >
                   <User size={14} className="text-slate-500" />
-                  <span className="max-w-[140px] truncate">
+                  <span className="max-w-[120px] truncate">
                     {user.full_name || user.email}
                   </span>
-                </div>
+                </Link>
+                <Link
+                  href="/account"
+                  className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/15 text-slate-200 hover:bg-white/5 transition"
+                >
+                  โปรไฟล์ของฉัน
+                </Link>
 
                 <button
                   onClick={handleLogout}
@@ -238,6 +248,14 @@ export default function Navbar() {
                   <div className="text-sm text-slate-400 py-2 truncate">
                     {user.full_name || user.email}
                   </div>
+                  <Link
+                    href="/account"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2 text-sm text-blue-400 py-2"
+                  >
+                    <User size={14} />
+                    โปรไฟล์ของฉัน
+                  </Link>
 
                   {/* เปิดแอป — มือถือ */}
                   <button

@@ -17,6 +17,7 @@ import AdminMembers from "@/components/admin/AdminMembers";
 import AdminRegistrations from "@/components/admin/AdminRegistrations";
 import AdminRenewals from "@/components/admin/AdminRenewals";
 import AdminAnnouncements from "@/components/admin/AdminAnnouncements";
+import AdminSettings from "@/components/admin/AdminSettings";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -197,6 +198,7 @@ export default async function AdminPage() {
         <div className="grid lg:grid-cols-2 gap-6">
           <AdminTickets initialTickets={tickets || []} />
           <AdminAnnouncements initial={(announcements as any) || []} />
+          <AdminSettings />
         </div>
 
         <AdminMembers initialMembers={members || []} />

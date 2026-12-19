@@ -5,19 +5,31 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-const PLANS = [
-  { id: "basic", label: "Basic", amount: 1500 },
-  { id: "pro", label: "Pro", amount: 3500 },
-  { id: "enterprise", label: "Enterprise", amount: 0 },
+type Bank = {
+  bank?: string;
+  account_number?: string;
+  account_name?: string;
+  note?: string;
+};
+
+type Plan = { id: string; name: string; price: number };
+
+const FALLBACK_PLANS: Plan[] = [
+  { id: "basic", name: "Basic", price: 1500 },
+  { id: "pro", name: "Pro", price: 3500 },
+  { id: "enterprise", name: "Enterprise", price: 0 },
 ];
 
 export default function RenewPage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [plans, setPlans] = useState<Plan[]>(FALLBACK_PLANS);
   const [plan, setPlan] = useState("basic");
+  const [bank, setBank] = useState<Bank | null>(null);
   const [note, setNote] = useState("");
   const [slipFile, setSlipFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -32,44 +44,80 @@ export default function RenewPage() {
       setUserId(data.user.id);
       setEmail(data.user.email || "");
     });
+
+    supabase
+      .from("site_settings")
+      .select("key, value")
+      .in("key", ["bank_account", "pricing"])
+      .then(({ data }) => {
+        data?.forEach((row: { key: string; value: any }) => {
+          if (row.key === "bank_account") setBank(row.value as Bank);
+          if (row.key === "pricing" && row.value?.plans) {
+            setPlans(
+              (row.value.plans as any[]).map((p) => ({
+                id: p.id,
+                name: p.name,
+                price: Number(p.price) || 0,
+              }))
+            );
+          }
+        });
+      });
   }, [router]);
 
-  const selected = PLANS.find((p) => p.id === plan);
+  const selected = plans.find((p) => p.id === plan);
+
+  const onFile = (file: File | null) => {
+    setSlipFile(file);
+    if (preview) URL.revokeObjectURL(preview);
+    if (file && file.type.startsWith("image/")) {
+      setPreview(URL.createObjectURL(file));
+    } else {
+      setPreview(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) return;
-    setLoading(true);
     setError(null);
 
-    const supabase = createClient();
-    let slip_url: string | null = null;
-
-    if (slipFile) {
-      const path = `slips/${userId}/${Date.now()}_${slipFile.name}`;
-      const { error: upErr } = await supabase.storage
-        .from("payment-slips")
-        .upload(path, slipFile, { upsert: true });
-
-      if (upErr) {
-        // ถ้ายังไม่มี bucket ให้บันทึกโดยไม่มีไฟล์ + แจ้งใน note
-        console.warn("upload slip failed:", upErr.message);
-      } else {
-        const { data: pub } = supabase.storage.from("payment-slips").getPublicUrl(path);
-        slip_url = pub.publicUrl;
-      }
+    if (!slipFile) {
+      setError("กรุณาแนบรูปสลิปโอนเงินก่อนส่งคำขอ");
+      return;
     }
+    if (!slipFile.type.startsWith("image/") && slipFile.type !== "application/pdf") {
+      setError("ไฟล์สลิปต้องเป็นรูปภาพหรือ PDF");
+      return;
+    }
+    if (slipFile.size > 8 * 1024 * 1024) {
+      setError("ไฟล์สลิปต้องไม่เกิน 8 MB");
+      return;
+    }
+
+    setLoading(true);
+    const supabase = createClient();
+
+    const path = `slips/${userId}/${Date.now()}_${slipFile.name.replace(/[^\w.\-]/g, "_")}`;
+    const { error: upErr } = await supabase.storage
+      .from("payment-slips")
+      .upload(path, slipFile, { upsert: true });
+
+    if (upErr) {
+      setError("อัปโหลดสลิปไม่สำเร็จ: " + upErr.message);
+      setLoading(false);
+      return;
+    }
+
+    const { data: pub } = supabase.storage.from("payment-slips").getPublicUrl(path);
+    const slip_url = pub.publicUrl;
 
     const { error: insErr } = await supabase.from("renewal_requests").insert({
       user_id: userId,
       plan,
-      amount: selected?.amount ?? null,
+      amount: selected?.price ?? null,
       slip_url,
-      note:
-        note +
-        (slipFile && !slip_url
-          ? "\n[อัปโหลดสลิปไม่สำเร็จ — รอตรวจสอบด้วยมือ]"
-          : ""),
+      note: note || null,
       status: "pending",
     });
 
@@ -89,7 +137,8 @@ export default function RenewPage() {
         <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-8 max-w-md text-center">
           <h2 className="text-xl font-bold text-white mb-2">ส่งคำขอต่ออายุแล้ว</h2>
           <p className="text-slate-400 text-sm mb-6">
-            แอดมินจะตรวจสอบสลิปและอนุมัติการต่ออายุ ระบบจะอัปเดตวันหมดอายุให้เมื่ออนุมัติแล้ว
+            ระบบได้รับสลิปแล้ว สถานะยังเป็น &quot;รอตรวจสอบ&quot;
+            แอดมินจะตรวจสลิปแล้วอนุมัติต่ออายุ — ยังไม่ถือว่าชำระสำเร็จจนกว่าแอดมินยืนยัน
           </p>
           <Link href="/account" className="text-blue-400 hover:underline">
             กลับหน้าบัญชี
@@ -99,16 +148,16 @@ export default function RenewPage() {
     );
   }
 
+  const inputCls =
+    "w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white";
+
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#0B0F1A]">
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-white">ต่ออายุการใช้งาน</h1>
           <p className="text-slate-400 mt-2 text-sm">
-            สำหรับสมาชิกที่มีบัญชีแล้ว — ผู้ใช้ใหม่{" "}
-            <Link href="/register" className="text-blue-400 hover:underline">
-              สมัครที่นี่
-            </Link>
+            ต้องแนบสลิปโอนเงินจริง แอดมินตรวจแล้วจึงต่ออายุ
           </p>
         </div>
 
@@ -127,16 +176,16 @@ export default function RenewPage() {
           </div>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-1">แพ็กเกจที่ต้องการต่อ *</label>
+            <label className="block text-sm text-slate-300 mb-1">แพ็กเกจ *</label>
             <select
               value={plan}
               onChange={(e) => setPlan(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             >
-              {PLANS.map((p) => (
+              {plans.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.label}
-                  {p.amount ? ` — ${p.amount.toLocaleString()} บาท` : " — ติดต่อ"}
+                  {p.name}
+                  {p.price ? ` — ${p.price.toLocaleString()} บาท` : " — ติดต่อ"}
                 </option>
               ))}
             </select>
@@ -144,22 +193,38 @@ export default function RenewPage() {
 
           <div className="rounded-xl border border-dashed border-white/20 p-4 text-sm text-slate-400 space-y-1">
             <p className="text-slate-300 font-medium">โอนเงินเข้าบัญชี</p>
-            <p>ธนาคาร: กสิกรไทย</p>
-            <p>เลขบัญชี: 000-0-00000-0</p>
-            <p>ชื่อบัญชี: Smart Cost Code</p>
+            <p>ธนาคาร: {bank?.bank || "—"}</p>
+            <p>เลขบัญชี: {bank?.account_number || "—"}</p>
+            <p>ชื่อบัญชี: {bank?.account_name || "—"}</p>
+            {bank?.note && <p className="text-xs">{bank.note}</p>}
             <p className="text-xs text-slate-500 pt-1">
-              * แก้เลขบัญชีจริงในโค้ดหน้านี้ หรือย้ายไปเก็บใน env ภายหลัง
+              แก้บัญชีได้ที่ Admin → ตั้งค่าบัญชีธนาคาร
             </p>
           </div>
 
           <div>
-            <label className="block text-sm text-slate-300 mb-1">แนบสลิปโอนเงิน</label>
+            <label className="block text-sm text-slate-300 mb-1">
+              แนบสลิปโอนเงิน * (บังคับ)
+            </label>
             <input
               type="file"
               accept="image/*,.pdf"
-              onChange={(e) => setSlipFile(e.target.files?.[0] || null)}
+              required
+              onChange={(e) => onFile(e.target.files?.[0] || null)}
               className="w-full text-sm text-slate-400"
             />
+            {preview && (
+              <img
+                src={preview}
+                alt="ตัวอย่างสลิป"
+                className="mt-3 max-h-48 rounded-lg border border-white/10"
+              />
+            )}
+            {!slipFile && (
+              <p className="text-xs text-amber-400/90 mt-1">
+                ยังไม่มีไฟล์ — ส่งคำขอไม่ได้จนกว่าจะแนบสลิป
+              </p>
+            )}
           </div>
 
           <div>
@@ -168,17 +233,17 @@ export default function RenewPage() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
               placeholder="เช่น โอนเมื่อเวลา ..."
             />
           </div>
 
           <button
             type="submit"
-            disabled={loading || !userId}
+            disabled={loading || !userId || !slipFile}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 font-medium text-white disabled:opacity-50"
           >
-            {loading ? "กำลังส่ง..." : "ส่งคำขอต่ออายุ"}
+            {loading ? "กำลังส่ง..." : "ส่งคำขอต่ออายุ (รอแอดมินตรวจสลิป)"}
           </button>
         </form>
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const PROFESSIONS = [
@@ -32,12 +33,24 @@ const PRODUCTS = [
 
 type Org = { id: string; name: string };
 
+function validatePassword(pw: string): string | null {
+  if (pw.length < 8) return "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
+  if (!/[A-Za-z]/.test(pw)) return "รหัสผ่านต้องมีตัวอักษรอย่างน้อย 1 ตัว";
+  if (!/[0-9]/.test(pw) && !/[^A-Za-z0-9]/.test(pw)) {
+    return "รหัสผ่านต้องมีตัวเลขหรือสัญลักษณ์อย่างน้อย 1 ตัว";
+  }
+  return null;
+}
+
 export default function RegisterPage() {
   const [orgs, setOrgs] = useState<Org[]>([]);
+  const [orgSearch, setOrgSearch] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [showPw2, setShowPw2] = useState(false);
   const [phone, setPhone] = useState("");
   const [profession, setProfession] = useState("");
   const [registrationType, setRegistrationType] = useState<"trial" | "interested">(
@@ -65,18 +78,25 @@ export default function RegisterPage() {
       });
   }, []);
 
+  const filteredOrgs = useMemo(() => {
+    const q = orgSearch.trim().toLowerCase();
+    if (!q) return orgs;
+    return orgs.filter((o) => o.name.toLowerCase().includes(q));
+  }, [orgs, orgSearch]);
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    if (password !== confirmPassword) {
-      setError("รหัสผ่านไม่ตรงกัน");
+    const pwErr = validatePassword(password);
+    if (pwErr) {
+      setError(pwErr);
       setLoading(false);
       return;
     }
-    if (password.length < 6) {
-      setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+    if (password !== confirmPassword) {
+      setError("รหัสผ่านไม่ตรงกัน — กดไอคอนตาเพื่อตรวจสอบ");
       setLoading(false);
       return;
     }
@@ -92,7 +112,7 @@ export default function RegisterPage() {
         : companyName.trim();
 
     if (companyMode === "existing" && !organizationId) {
-      setError("กรุณาเลือกบริษัท หรือสลับไปสร้างชื่อบริษัทใหม่");
+      setError("กรุณาเลือกบริษัท หรือสลับไประบุชื่อใหม่");
       setLoading(false);
       return;
     }
@@ -130,14 +150,35 @@ export default function RegisterPage() {
     });
 
     if (signUpError) {
-      setError(signUpError.message);
+      const msg = signUpError.message.toLowerCase();
+      if (
+        msg.includes("already") ||
+        msg.includes("registered") ||
+        msg.includes("exists") ||
+        msg.includes("user already")
+      ) {
+        setError("ไม่สามารถสมัครได้ เนื่องจากบัญชีนี้เป็นผู้ใช้งานแล้ว");
+      } else {
+        setError(signUpError.message);
+      }
+      setLoading(false);
+      return;
+    }
+
+    // Supabase บางโหมด: อีเมลซ้ำแต่ไม่ error ชัด — ตรวจจาก identities ว่าง
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setError("ไม่สามารถสมัครได้ เนื่องจากบัญชีนี้เป็นผู้ใช้งานแล้ว");
       setLoading(false);
       return;
     }
 
     const userId = data.user?.id || null;
+    if (!userId) {
+      setError("ไม่สามารถสมัครได้ เนื่องจากบัญชีนี้อาจเป็นผู้ใช้งานแล้ว");
+      setLoading(false);
+      return;
+    }
 
-    // บันทึกคำขอสมัคร (ตารางหลักสำหรับแอดมินอนุมัติ)
     const { error: reqErr } = await supabase.from("registration_requests").insert({
       user_id: userId,
       email,
@@ -158,33 +199,31 @@ export default function RegisterPage() {
     });
 
     if (reqErr) {
-      console.error(reqErr);
-      // ยังถือว่าสมัคร auth ได้ แต่แจ้งว่าส่งคำขอไม่ครบ
-      setError(
-        "สมัครบัญชีแล้ว แต่บันทึกคำขอไม่สำเร็จ: " + reqErr.message
-      );
+      const m = reqErr.message.toLowerCase();
+      if (m.includes("foreign key") || m.includes("duplicate") || m.includes("unique")) {
+        setError("ไม่สามารถสมัครได้ เนื่องจากบัญชีนี้เป็นผู้ใช้งานแล้ว");
+      } else {
+        setError("สมัครบัญชีแล้ว แต่บันทึกคำขอไม่สำเร็จ: " + reqErr.message);
+      }
       setLoading(false);
       return;
     }
 
-    // พยายามสร้าง profile แบบ pending (trigger อาจทำอยู่แล้ว)
-    if (userId) {
-      await supabase.from("profiles").upsert(
-        {
-          id: userId,
-          email,
-          full_name: fullName,
-          phone: phone || null,
-          company_name: resolvedCompany || null,
-          profession,
-          registration_type: registrationType,
-          role: "user",
-          plan: "free",
-          status: "pending",
-        },
-        { onConflict: "id" }
-      );
-    }
+    await supabase.from("profiles").upsert(
+      {
+        id: userId,
+        email,
+        full_name: fullName,
+        phone: phone || null,
+        company_name: resolvedCompany || null,
+        profession,
+        registration_type: registrationType,
+        role: "user",
+        plan: "free",
+        status: "pending",
+      },
+      { onConflict: "id" }
+    );
 
     setSuccess(true);
     setLoading(false);
@@ -202,9 +241,9 @@ export default function RegisterPage() {
             <p className="text-slate-400 text-sm leading-relaxed mb-6">
               {isTrial ? (
                 <>
-                  ระบบได้รับข้อมูลของคุณแล้ว แอดมินจะตรวจสอบและอนุมัติก่อนเปิดใช้งาน
+                  ระบบได้รับข้อมูลแล้ว แอดมินจะตรวจสอบก่อนเปิดใช้งาน
                   <br />
-                  (กรณีทดลองใช้ หลังอนุมัติจะได้อายุการใช้งาน 14 วัน)
+                  หลังอนุมัติจะได้อายุทดลอง 14 วัน
                 </>
               ) : (
                 <>
@@ -216,7 +255,7 @@ export default function RegisterPage() {
             </p>
             <Link
               href="/login"
-              className="inline-block px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium transition"
+              className="inline-block px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium"
             >
               ไปหน้าเข้าสู่ระบบ
             </Link>
@@ -225,6 +264,9 @@ export default function RegisterPage() {
       </div>
     );
   }
+
+  const inputCls =
+    "w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white focus:border-blue-500 focus:outline-none";
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#0B0F1A]">
@@ -262,7 +304,7 @@ export default function RegisterPage() {
               onChange={(e) =>
                 setRegistrationType(e.target.value as "trial" | "interested")
               }
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             >
               <option value="interested">สนใจโปรแกรม (ขอใบเสนอราคา / ติดต่อ)</option>
               <option value="trial">ทดลองใช้งาน (14 วัน หลังอนุมัติ)</option>
@@ -276,7 +318,7 @@ export default function RegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             />
           </div>
 
@@ -287,33 +329,59 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">รหัสผ่าน *</label>
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">รหัสผ่าน *</label>
+            <div className="relative">
               <input
-                type="password"
+                type={showPw ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+                minLength={8}
+                className={inputCls + " pr-12"}
+                placeholder="อย่างน้อย 8 ตัว มีตัวอักษร และตัวเลข/สัญลักษณ์"
               />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                tabIndex={-1}
+              >
+                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">ยืนยันรหัสผ่าน *</label>
+            <p className="text-xs text-slate-500 mt-1">
+              อย่างน้อย 8 ตัว · มีตัวอักษร · มีตัวเลขหรือสัญลักษณ์ · ตัวพิมพ์เล็ก/ใหญ่ต่างกัน
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">ยืนยันรหัสผ่าน *</label>
+            <div className="relative">
               <input
-                type="password"
+                type={showPw2 ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                minLength={6}
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+                minLength={8}
+                className={inputCls + " pr-12"}
               />
+              <button
+                type="button"
+                onClick={() => setShowPw2((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                tabIndex={-1}
+              >
+                {showPw2 ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
+            {confirmPassword && password !== confirmPassword && (
+              <p className="text-xs text-red-400 mt-1">รหัสผ่านยังไม่ตรงกัน</p>
+            )}
           </div>
 
           <div>
@@ -322,7 +390,7 @@ export default function RegisterPage() {
               value={profession}
               onChange={(e) => setProfession(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             >
               <option value="">-- เลือกอาชีพ --</option>
               {PROFESSIONS.map((p) => (
@@ -333,7 +401,6 @@ export default function RegisterPage() {
             </select>
           </div>
 
-          {/* บริษัท */}
           <div className="space-y-2">
             <label className="block text-sm text-slate-300">บริษัท / องค์กร *</label>
             <div className="flex gap-3 text-sm">
@@ -355,25 +422,38 @@ export default function RegisterPage() {
               </label>
             </div>
             {companyMode === "existing" ? (
-              <select
-                value={organizationId}
-                onChange={(e) => setOrganizationId(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
-              >
-                <option value="">-- เลือกบริษัท --</option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
+              <div className="space-y-2">
+                <input
+                  type="search"
+                  value={orgSearch}
+                  onChange={(e) => setOrgSearch(e.target.value)}
+                  placeholder="พิมพ์ค้นหาชื่อบริษัท..."
+                  className={inputCls}
+                />
+                <select
+                  value={organizationId}
+                  onChange={(e) => setOrganizationId(e.target.value)}
+                  className={inputCls}
+                  size={Math.min(6, Math.max(3, filteredOrgs.length + 1))}
+                >
+                  <option value="">-- เลือกบริษัท --</option>
+                  {filteredOrgs.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+                {filteredOrgs.length === 0 && (
+                  <p className="text-xs text-amber-400">ไม่พบบริษัทที่ตรงคำค้น</p>
+                )}
+              </div>
             ) : (
               <input
                 type="text"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="ชื่อบริษัท / หน่วยงาน"
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+                className={inputCls}
               />
             )}
           </div>
@@ -383,7 +463,7 @@ export default function RegisterPage() {
             <select
               value={orgRole}
               onChange={(e) => setOrgRole(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             >
               {ORG_ROLES.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -399,11 +479,10 @@ export default function RegisterPage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+              className={inputCls}
             />
           </div>
 
-          {/* สนใจโปรแกรม */}
           {registrationType === "interested" && (
             <div className="space-y-4 rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
               <div>
@@ -411,7 +490,7 @@ export default function RegisterPage() {
                 <select
                   value={productInterest}
                   onChange={(e) => setProductInterest(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+                  className={inputCls}
                 >
                   <option value="">-- เลือก --</option>
                   {PRODUCTS.map((p) => (
@@ -450,7 +529,7 @@ export default function RegisterPage() {
                       ? "Line ID หรือเบอร์ที่ผูก Line"
                       : "อีเมลสำหรับติดต่อกลับ"
                   }
-                  className="w-full px-4 py-3 rounded-xl bg-[#0B0F1A] border border-white/10 text-white"
+                  className={inputCls}
                 />
               </div>
             </div>
