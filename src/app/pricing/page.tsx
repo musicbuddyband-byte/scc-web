@@ -1,132 +1,124 @@
-import Link from "next/link";
+"use client";
 
-const plans = [
-  {
-    name: "Free",
-    price: "0",
-    period: "ตลอดไป",
-    description: "ทดลองใช้งานพื้นฐาน",
-    features: ["1 โปรเจกต์", "ดูสรุป BOQ", "Support พื้นฐาน"],
-    cta: "เริ่มฟรี",
-    href: "/register",
-    highlighted: false,
-  },
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+
+type Plan = {
+  id?: string;
+  name: string;
+  price: number | string;
+  period: string;
+  desc?: string;
+  description?: string;
+  features?: string[];
+  highlighted?: boolean;
+};
+
+const FALLBACK: Plan[] = [
   {
     name: "Basic",
-    price: "299",
-    period: "/เดือน",
-    description: "เหมาะสำหรับผู้รับเหมารายย่อย",
-    features: [
-      "โปรเจกต์ไม่จำกัด",
-      "Export Excel / PDF",
-      "ทุกหมวดงาน",
-      "Support ผ่าน Line",
-    ],
-    cta: "เลือก Basic",
-    href: "/register?plan=basic",
+    price: 1500,
+    period: "เดือน",
+    desc: "เหมาะสำหรับผู้รับเหมารายย่อย",
     highlighted: true,
   },
   {
     name: "Pro",
-    price: "599",
-    period: "/เดือน",
-    description: "สำหรับทีมงานและบริษัท",
-    features: [
-      "ทุกอย่างใน Basic",
-      "หลายผู้ใช้ (สูงสุด 5)",
-      "สถิติการใช้งาน",
-      "Priority Support",
-    ],
-    cta: "เลือก Pro",
-    href: "/register?plan=pro",
-    highlighted: false,
+    price: 3500,
+    period: "เดือน",
+    desc: "ทีมงานและโปรเจกต์ใหญ่ขึ้น",
+  },
+  {
+    name: "Enterprise",
+    price: 0,
+    period: "ติดต่อ",
+    desc: "องค์กร / กำหนดเอง",
   },
 ];
 
 export default function PricingPage() {
+  const [plans, setPlans] = useState<Plan[]>(FALLBACK);
+  const [promo, setPromo] = useState<{
+    enabled?: boolean;
+    label?: string;
+    discount_percent?: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "pricing")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.value?.plans?.length) {
+          setPlans(data.value.plans);
+        }
+        if (data?.value?.promo) setPromo(data.value.promo);
+      });
+  }, []);
+
   return (
-    <div className="min-h-screen">
-      <nav className="border-b border-border bg-card/50 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-bold text-sm">
-                SCC
-              </div>
-              <span className="font-semibold text-lg">Smart Cost Code</span>
-            </Link>
-            <Link
-              href="/login"
-              className="text-sm text-muted-foreground hover:text-white transition"
-            >
-              เข้าสู่ระบบ
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl font-bold mb-4">เลือกแพ็กเกจที่เหมาะกับคุณ</h1>
-          <p className="text-muted-foreground text-lg">
-            เริ่มต้นฟรี แล้วอัปเกรดเมื่อพร้อม
-          </p>
+    <div className="min-h-screen bg-[#0B0F1A] text-white">
+      <Navbar />
+      <main className="pt-24 pb-16 px-4">
+        <div className="max-w-5xl mx-auto text-center mb-12">
+          <h1 className="text-3xl font-bold">แพ็กเกจและราคา</h1>
+          <p className="text-slate-400 mt-2">เลือกแผนที่เหมาะกับงานของคุณ</p>
+          {promo?.enabled && promo.label && (
+            <div className="mt-4 inline-block px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
+              {promo.label}
+              {promo.discount_percent
+                ? ` · ลด ${promo.discount_percent}%`
+                : ""}
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-          {plans.map((plan) => (
-            <div
-              key={plan.name}
-              className={`rounded-2xl border p-8 flex flex-col ${
-                plan.highlighted
-                  ? "border-primary bg-primary/5 shadow-lg shadow-primary/10"
-                  : "border-border bg-card"
-              }`}
-            >
-              <h3 className="text-xl font-semibold mb-2">{plan.name}</h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                {plan.description}
-              </p>
-              <div className="mb-6">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                <span className="text-muted-foreground ml-1">
-                  บาท{plan.period}
-                </span>
-              </div>
-              <ul className="space-y-3 mb-8 flex-1">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex items-center gap-2 text-sm">
-                    <svg
-                      className="w-5 h-5 text-primary shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={plan.href}
-                className={`block text-center py-3 rounded-xl font-medium transition ${
-                  plan.highlighted
-                    ? "bg-primary hover:bg-primary/90"
-                    : "border border-border hover:bg-muted"
+        <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-6">
+          {plans.map((p) => {
+            const priceNum = Number(p.price);
+            const showPrice =
+              !priceNum || Number.isNaN(priceNum)
+                ? "ติดต่อ"
+                : `฿${priceNum.toLocaleString()}`;
+            return (
+              <div
+                key={p.id || p.name}
+                className={`rounded-2xl border p-6 text-left ${
+                  p.highlighted
+                    ? "border-blue-500/50 bg-blue-500/5"
+                    : "border-white/10 bg-white/[0.03]"
                 }`}
               >
-                {plan.cta}
-              </Link>
-            </div>
-          ))}
+                <div className="text-lg font-semibold">{p.name}</div>
+                <div className="mt-3 text-3xl font-bold">
+                  {showPrice}
+                  {priceNum > 0 && (
+                    <span className="text-sm font-normal text-slate-400">
+                      /{p.period || "เดือน"}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-400 mt-2">
+                  {p.desc || p.description || ""}
+                </p>
+                <Link
+                  href="/register"
+                  className="mt-6 inline-flex w-full justify-center py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-medium"
+                >
+                  สนใจแพ็กเกจนี้
+                </Link>
+              </div>
+            );
+          })}
         </div>
-      </section>
+      </main>
+      <Footer />
     </div>
   );
 }
