@@ -16,13 +16,19 @@ function getVisitorId() {
 
 export default function VisitorTracker() {
   useEffect(() => {
-    const supabase = createClient();
-    const path = window.location.pathname;
-    supabase
-      .from("page_views")
-      .insert({ path, visitor_id: getVisitorId() })
-      .then(() => {})
-      .catch(() => {});
+    const track = async () => {
+      try {
+        const supabase = createClient();
+        await supabase.from("page_views").insert({
+          path: window.location.pathname,
+          visitor_id: getVisitorId(),
+        });
+      } catch {
+        // ไม่ต้องทำอะไร ถ้าตารางยังไม่มีหรือ network พัง
+      }
+    };
+
+    track();
   }, []);
 
   return null;
