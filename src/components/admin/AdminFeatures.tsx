@@ -6,13 +6,26 @@ import { createClient } from "@/lib/supabase/client";
 type CatalogItem = { key: string; label: string };
 
 const STARTER: CatalogItem[] = [
-  { key: "boq_view", label: "ดูโครงสร้าง / BOQ" },
-  { key: "boq_edit", label: "แก้ไขรายการคำนวณ" },
-  { key: "boq_export_pdf", label: "PDF / พิมพ์" },
-  { key: "boq_export_excel", label: "Export Excel" },
-  { key: "master_items", label: "คลังวัสดุ" },
-  { key: "multi_project", label: "หลายโปรเจกต์" },
-  { key: "reports", label: "รายงาน" },
+  { key: "project_create", label: "สร้างโปรเจกต์" },
+  { key: "material_csv_import", label: "นำเข้า CSV คลังวัสดุ" },
+  { key: "material_excel_template", label: "ดาวน์โหลดแม่แบบ Excel" },
+  { key: "material_csv_template", label: "แม่แบบ CSV" },
+  { key: "material_from_central", label: "นำเข้าจากคลังกลาง" },
+  { key: "material_add_item", label: "เพิ่มรายการวัสดุใหม่" },
+  { key: "boq_export_excel", label: "Export Excel (BOQ รวม)" },
+  { key: "boq_export_pdf", label: "ปริ้น PDF (BOQ รวม)" },
+  { key: "calc_structure", label: "งานโครงสร้าง" },
+  { key: "calc_roof", label: "หลังคา" },
+  { key: "calc_architecture", label: "งานสถาปัตยกรรม" },
+  { key: "calc_sanitary", label: "งานสุขาภิบาล" },
+  { key: "calc_electrical", label: "งานไฟฟ้า" },
+  { key: "cashflow", label: "Cash Flow & งวดงาน" },
+  { key: "project_progress", label: "ความคืบหน้าโปรเจกต์" },
+  { key: "material_issue", label: "ควบคุมเบิกจ่ายวัสดุ" },
+  { key: "tool_stock", label: "สต็อกเครื่องมือ · ไซต์" },
+  { key: "labor_worklog", label: "แรงงาน & Work log" },
+  { key: "docs_contract", label: "เอกสาร · สัญญา · รูป" },
+  { key: "material_costing", label: "คำนวณต้นทุนวัสดุ" },
 ];
 
 type Profile = { id: string; email: string | null; full_name: string | null };
