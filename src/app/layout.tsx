@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import LastSeenTracker from "@/components/LastSeenTracker";
+import VisitorTracker from "@/components/VisitorTracker";
 
 export const metadata: Metadata = {
   title: "Smart Cost Code | ระบบประมาณราคา BOQ อัจฉริยะ",
@@ -17,6 +18,7 @@ export default function RootLayout({
     <html lang="th">
       <body className="antialiased min-h-screen bg-background text-white">
         <LastSeenTracker />
+        <VisitorTracker />
         {children}
       </body>
     </html>

@@ -56,19 +56,38 @@ export default function LoginPage() {
       }
     }
 
-    // เช็คว่าเป็น admin หรือไม่
+    // เช็ค status + role
     if (data.user) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("role")
+        .select("role, status")
         .eq("id", data.user.id)
         .single();
 
-      if (profile?.role === "admin") {
-        // Admin → ไปหน้า Admin ของเว็บขาย
+      if (!profile) {
+        await supabase.auth.signOut();
+        setError("บัญชียังไม่มีข้อมูลโปรไฟล์ กรุณาติดต่อแอดมิน");
+        setLoading(false);
+        return;
+      }
+
+      if (profile.status === "pending") {
+        await supabase.auth.signOut();
+        setError("บัญชีรอการอนุมัติจากแอดมิน กรุณาลองใหม่ภายหลัง");
+        setLoading(false);
+        return;
+      }
+
+      if (profile.status === "rejected") {
+        await supabase.auth.signOut();
+        setError("คำขอสมัครถูกปฏิเสธ กรุณาติดต่อแอดมิน");
+        setLoading(false);
+        return;
+      }
+
+      if (profile.role === "admin") {
         router.push("/admin");
       } else {
-        // User ทั่วไป → หน้าบัญชี
         router.push("/account");
       }
       router.refresh();

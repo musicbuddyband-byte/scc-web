@@ -206,11 +206,17 @@ export default function AccountPage() {
                 เปิดแอป
               </button>
               <Link
-                href="/pricing"
+                href="/renew"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium transition"
               >
                 <RefreshCw size={16} />
-                ต่ออายุ / อัปเกรด
+                ต่ออายุ (แนบสลิป)
+              </Link>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium transition"
+              >
+                ดูแพ็กเกจ
               </Link>
             </div>
           </div>
