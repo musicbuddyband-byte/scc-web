@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Menu, X, LayoutDashboard, LogOut, User } from "lucide-react";
+import {
+  Menu,
+  X,
+  LayoutDashboard,
+  LogOut,
+  User,
+  ExternalLink,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthUser = {
@@ -11,6 +18,10 @@ type AuthUser = {
   role: string | null;
   full_name: string | null;
 };
+
+const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "https://as-estimate-git-main-iyara-studio.vercel.app";
 
 export default function Navbar() {
   const router = useRouter();
@@ -126,6 +137,18 @@ export default function Navbar() {
               <div className="w-20 h-8 rounded-lg bg-white/5 animate-pulse" />
             ) : user ? (
               <div className="flex items-center gap-3">
+                {/* เปิดแอป */}
+                <a
+                  href={APP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 transition shadow-lg shadow-blue-500/20"
+                >
+                  <ExternalLink size={14} />
+                  เปิดแอป
+                </a>
+
+                {/* Admin — เฉพาะ admin */}
                 {user.role === "admin" && (
                   <Link
                     href="/admin"
@@ -219,6 +242,19 @@ export default function Navbar() {
                   <div className="text-sm text-slate-400 py-2 truncate">
                     {user.full_name || user.email}
                   </div>
+
+                  {/* เปิดแอป — มือถือ */}
+                  <a
+                    href={APP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2 text-sm font-medium text-blue-400 py-2"
+                  >
+                    <ExternalLink size={14} />
+                    เปิดแอป
+                  </a>
+
                   {user.role === "admin" && (
                     <Link
                       href="/admin"
@@ -229,6 +265,7 @@ export default function Navbar() {
                       Admin Dashboard
                     </Link>
                   )}
+
                   <button
                     onClick={handleLogout}
                     className="flex items-center gap-2 text-sm text-slate-300 hover:text-white py-2 w-full"

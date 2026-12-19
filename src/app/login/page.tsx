@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "https://as-estimate-git-main-iyara-studio.vercel.app";
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -65,15 +69,16 @@ export default function LoginPage() {
         .single();
 
       if (profile?.role === "admin") {
+        // Admin → ไปหน้า Admin ของเว็บขาย
         router.push("/admin");
+        router.refresh();
       } else {
-        router.push("/");
+        // User ทั่วไป → ไปแอปทันที
+        window.location.href = APP_URL;
       }
     } else {
-      router.push("/");
+      window.location.href = APP_URL;
     }
-
-    router.refresh();
   };
 
   return (
