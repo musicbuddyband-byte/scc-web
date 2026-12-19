@@ -414,3 +414,188 @@ export async function removeUserOrganization(formData: {
   if (error) return { success: false, message: error.message };
   return { success: true, message: "ถอนสังกัดบริษัทแล้ว" };
 }
+
+
+/** อนุมัติคำขอสมัคร: สร้าง/อัปเดต profile + ผูก org + ตั้งอายุทดลอง 14 วัน */
+export async function approveRegistration(requestId: string) {
+  if (!requestId) return { success: false, message: "ไม่พบ id" };
+
+  const supabaseAdmin = createAdminClient();
+
+  const { data: req, error: reqErr } = await supabaseAdmin
+    .from("registration_requests")
+    .select("*")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (reqErr) return { success: false, message: reqErr.message };
+  if (!req) return { success: false, message: "ไม่พบคำขอสมัคร" };
+  if (req.status !== "pending") {
+    return { success: false, message: "คำขอนี้ดำเนินการแล้ว" };
+  }
+
+  // หา user_id จาก auth ถ้ายังไม่มีใน request
+  let userId = req.user_id as string | null;
+  if (!userId && req.email) {
+    const { data: listed } = await supabaseAdmin.auth.admin.listUsers({
+      page: 1,
+      perPage: 200,
+    });
+    const found = listed?.users?.find(
+      (u) => (u.email || "").toLowerCase() === String(req.email).toLowerCase()
+    );
+    userId = found?.id || null;
+  }
+
+  if (!userId) {
+    return {
+      success: false,
+      message: "ยังไม่พบบัญชี Auth ของอีเมลนี้ — ตรวจว่าผู้สมัครยืนยันอีเมลแล้วหรือยัง",
+    };
+  }
+
+  // องค์กร
+  let organizationId = req.organization_id as string | null;
+  if (!organizationId && req.company_name) {
+    const name = String(req.company_name).trim();
+    const { data: existingOrg } = await supabaseAdmin
+      .from("organizations")
+      .select("id")
+      .ilike("name", name)
+      .maybeSingle();
+
+    if (existingOrg?.id) {
+      organizationId = existingOrg.id;
+    } else {
+      const slug =
+        name
+          .toLowerCase()
+          .replace(/\s+/g, "-")
+          .replace(/[^a-z0-9\u0e00-\u0e7f\-]/g, "")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "") || `org-${Date.now().toString(36)}`;
+
+      const { data: created, error: orgCreateErr } = await supabaseAdmin
+        .from("organizations")
+        .insert({ name, slug })
+        .select("id")
+        .single();
+
+      if (orgCreateErr) {
+        return {
+          success: false,
+          message: "สร้างบริษัทไม่สำเร็จ: " + orgCreateErr.message,
+        };
+      }
+      organizationId = created.id;
+    }
+  }
+
+  // วันหมดอายุ: trial = วันนี้ + 14
+  let expiry: string | null = null;
+  if (req.registration_type === "trial") {
+    const d = new Date();
+    d.setDate(d.getDate() + 14);
+    expiry = d.toISOString().slice(0, 10);
+  }
+
+  const { error: profileErr } = await supabaseAdmin.from("profiles").upsert(
+    {
+      id: userId,
+      email: req.email,
+      full_name: req.full_name,
+      phone: req.phone,
+      company_name: req.company_name,
+      profession: req.profession,
+      registration_type: req.registration_type,
+      role: "user",
+      plan: req.registration_type === "trial" ? "basic" : "free",
+      status: "approved",
+      expiry_date: expiry,
+    },
+    { onConflict: "id" }
+  );
+
+  if (profileErr) {
+    return { success: false, message: "อัปเดต profile ไม่สำเร็จ: " + profileErr.message };
+  }
+
+  // ยืนยันอีเมลใน Auth (กันค้าง Waiting for verification)
+  try {
+    await supabaseAdmin.auth.admin.updateUserById(userId, {
+      email_confirm: true,
+    });
+  } catch {
+    /* ignore */
+  }
+
+  if (organizationId) {
+    const orgRole = req.org_role || "member";
+    const { data: mem } = await supabaseAdmin
+      .from("organization_members")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("organization_id", organizationId)
+      .maybeSingle();
+
+    if (mem?.id) {
+      await supabaseAdmin
+        .from("organization_members")
+        .update({ role: orgRole })
+        .eq("id", mem.id);
+    } else {
+      await supabaseAdmin.from("organization_members").insert({
+        user_id: userId,
+        organization_id: organizationId,
+        role: orgRole,
+      });
+    }
+  }
+
+  await supabaseAdmin
+    .from("registration_requests")
+    .update({
+      status: "approved",
+      reviewed_at: new Date().toISOString(),
+      user_id: userId,
+      organization_id: organizationId,
+    })
+    .eq("id", requestId);
+
+  return {
+    success: true,
+    message:
+      req.registration_type === "trial"
+        ? "อนุมัติแล้ว · ทดลองใช้ 14 วัน · ผูกบริษัทแล้ว"
+        : "อนุมัติแล้ว · ผูกบริษัทแล้ว",
+  };
+}
+
+export async function rejectRegistration(requestId: string, note?: string) {
+  if (!requestId) return { success: false, message: "ไม่พบ id" };
+  const supabaseAdmin = createAdminClient();
+
+  const { data: req } = await supabaseAdmin
+    .from("registration_requests")
+    .select("user_id")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  await supabaseAdmin
+    .from("registration_requests")
+    .update({
+      status: "rejected",
+      reviewed_at: new Date().toISOString(),
+      admin_note: note || null,
+    })
+    .eq("id", requestId);
+
+  if (req?.user_id) {
+    await supabaseAdmin
+      .from("profiles")
+      .update({ status: "rejected" })
+      .eq("id", req.user_id);
+  }
+
+  return { success: true, message: "ปฏิเสธคำขอแล้ว" };
+}

@@ -190,7 +190,7 @@ export default async function AdminPage() {
         </section>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <AdminRegistrations initial={(members as any) || []} />
+          <AdminRegistrations />
           <AdminRenewals initial={(renewals as any) || []} />
         </div>
 
