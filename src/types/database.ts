@@ -5,7 +5,7 @@ export type Profile = {
   phone: string | null;
   role: "user" | "admin";
   plan: "free" | "basic" | "pro" | "enterprise";
-  plan_expires_at: string | null;
+  expiry_date: string | null;
   created_at: string;
   last_seen: string | null;
 };
