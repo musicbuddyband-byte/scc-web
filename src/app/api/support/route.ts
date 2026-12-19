@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { Resend } from "resend";
 
+const resend = new Resend(process.env.RESEND_API_KEY);
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -38,15 +40,12 @@ export async function POST(request: Request) {
       // ยังส่งอีเมลต่อได้ แม้บันทึก DB ไม่สำเร็จ (optional)
     }
 
-       // 2. ส่งอีเมลแจ้งเตือน
+    // 2. ส่งอีเมลแจ้งเตือน
     const adminEmail = process.env.ADMIN_EMAIL || "smartcost9@gmail.com";
-    const apiKey = process.env.RESEND_API_KEY;
 
-    if (apiKey) {
-      const resend = new Resend(apiKey);   // ← ต้องมีบรรทัดนี้
-
+    if (process.env.RESEND_API_KEY) {
       const { error: emailError } = await resend.emails.send({
-        from: "Smart Cost Code <onboarding@resend.dev>",
+        from: "Smart Cost Code <onboarding@resend.dev>", // เปลี่ยนเป็นโดเมนตัวเองได้ทีหลัง
         to: [adminEmail],
         subject: `[SCC แจ้งปัญหา] ${subject}`,
         html: `

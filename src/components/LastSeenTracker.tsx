@@ -1,37 +1,71 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * - อัปเดต last_seen
- * - เช็ค single session (ถ้าโดน login จากเครื่องอื่น → บังคับ logout)
+ * - อัปเดต last_seen (heartbeat)
+ * - เช็ค single session
+ * - ปิดแท็บ / ซ่อนหน้า → ปล่อย session ทันที เพื่อให้ login ใหม่ได้
  */
 export default function LastSeenTracker() {
   const router = useRouter();
+  const sessionIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
     let intervalId: ReturnType<typeof setInterval> | null = null;
 
-    const tick = async () => {
+    const getSessionId = async () => {
       const {
         data: { session },
       } = await supabase.auth.getSession();
+      if (!session?.user) {
+        sessionIdRef.current = null;
+        return null;
+      }
+      const id = session.access_token.slice(-32);
+      sessionIdRef.current = id;
+      return { session, sessionId: id };
+    };
 
-      if (!session?.user) return;
+    const releaseSession = () => {
+      const sid = sessionIdRef.current;
+      if (!sid) return;
 
-      // อัปเดต last_seen
-      await supabase
-        .from("profiles")
-        .update({ last_seen: new Date().toISOString() })
-        .eq("id", session.user.id);
+      const payload = JSON.stringify({
+        session_id: sid,
+        action: "release",
+      });
 
-      // เช็ค session ยัง valid ไหม
-      const sessionId = session.access_token.slice(-32);
+      // sendBeacon ทำงานได้ตอนปิดแท็บ
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: "application/json" });
+        navigator.sendBeacon("/api/session", blob);
+      } else {
+        fetch("/api/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      }
+    };
+
+    const tick = async () => {
+      const result = await getSessionId();
+      if (!result) return;
+
+      const { session, sessionId } = result;
+
+      // heartbeat ผ่าน API
       try {
-        const res = await fetch(`/api/session?session_id=${encodeURIComponent(sessionId)}`);
+        const res = await fetch("/api/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, action: "heartbeat" }),
+        });
         const data = await res.json();
 
         if (data.valid === false && data.reason === "session_replaced") {
@@ -42,17 +76,43 @@ export default function LastSeenTracker() {
           );
           router.push("/login");
           router.refresh();
+          return;
         }
       } catch {
-        // network error — ข้ามไปก่อน
+        // network error — อัปเดต last_seen ตรง ๆ เป็น fallback
+        await supabase
+          .from("profiles")
+          .update({ last_seen: new Date().toISOString() })
+          .eq("id", session.user.id);
       }
     };
 
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        // ซ่อนแท็บนาน ๆ ไม่ปล่อยทันที — ปล่อยตอน pagehide เท่านั้น
+      } else if (document.visibilityState === "visible") {
+        tick();
+      }
+    };
+
+    const onPageHide = () => {
+      releaseSession();
+    };
+
     tick();
-    intervalId = setInterval(tick, 60 * 1000); // เช็คทุก 1 นาที
+    intervalId = setInterval(tick, 45 * 1000); // ทุก 45 วินาที
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onPageHide);
 
     return () => {
       if (intervalId) clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onPageHide);
+      // ตอน unmount component ก็ปล่อยด้วย
+      releaseSession();
     };
   }, [router]);
 

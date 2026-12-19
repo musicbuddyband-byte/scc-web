@@ -12,16 +12,13 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { openAppWithSession } from "@/lib/open-app";
 
 type AuthUser = {
   email: string;
   role: string | null;
   full_name: string | null;
 };
-
-const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ||
-  "https://as-estimate-git-main-iyara-studio.vercel.app";
 
 export default function Navbar() {
   const router = useRouter();
@@ -138,15 +135,14 @@ export default function Navbar() {
             ) : user ? (
               <div className="flex items-center gap-3">
                 {/* เปิดแอป */}
-                <a
-                  href={APP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => openAppWithSession()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 transition shadow-lg shadow-blue-500/20"
                 >
                   <ExternalLink size={14} />
                   เปิดแอป
-                </a>
+                </button>
 
                 {/* Admin — เฉพาะ admin */}
                 {user.role === "admin" && (
@@ -244,16 +240,17 @@ export default function Navbar() {
                   </div>
 
                   {/* เปิดแอป — มือถือ */}
-                  <a
-                    href={APP_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 text-sm font-medium text-blue-400 py-2"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      openAppWithSession();
+                    }}
+                    className="flex items-center gap-2 text-sm font-medium text-blue-400 py-2 w-full text-left"
                   >
                     <ExternalLink size={14} />
                     เปิดแอป
-                  </a>
+                  </button>
 
                   {user.role === "admin" && (
                     <Link

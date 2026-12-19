@@ -9,22 +9,23 @@ function getClientIp(request: Request): string {
   return "unknown";
 }
 
-/** ถือว่ายังออนไลน์อยู่ ถ้า last_seen ภายในกี่นาที */
-const ONLINE_MINUTES = 10;
+/**
+ * ถือว่ายังออนไลน์อยู่ ถ้า last_seen ภายในกี่นาที
+ * ลดเหลือ 2 นาที เพื่อไม่ล็อกคนที่ปิดแท็บแล้วเปิดใหม่
+ */
+const ONLINE_MINUTES = 2;
 
 /**
  * POST /api/session
- * - ถ้ามีคนใช้อยู่ (last_seen ใหม่) → ปฏิเสธ ไม่ให้เข้า
- * - ถ้าไม่มีคนใช้อยู่ → บันทึก session ใหม่ได้
+ * body: { session_id, action?: "claim" | "release" | "heartbeat" }
  */
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { session_id, force } = body;
-
-    if (!session_id) {
-      return NextResponse.json({ error: "session_id required" }, { status: 400 });
-    }
+    const body = await request.json().catch(() => ({}));
+    const { session_id, action = "claim" } = body as {
+      session_id?: string;
+      action?: "claim" | "release" | "heartbeat";
+    };
 
     const supabase = await createClient();
     const {
@@ -35,6 +36,36 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // ปล่อย session (ตอนปิดแท็บ / logout)
+    if (action === "release") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("active_session_id")
+        .eq("id", user.id)
+        .single();
+
+      // ปล่อยเฉพาะ session ของตัวเอง
+      if (
+        !session_id ||
+        !profile?.active_session_id ||
+        profile.active_session_id === session_id
+      ) {
+        await supabase
+          .from("profiles")
+          .update({
+            active_session_id: null,
+            last_seen: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // ย้อนหลัง 5 นาที
+          })
+          .eq("id", user.id);
+      }
+
+      return NextResponse.json({ success: true, released: true });
+    }
+
+    if (!session_id) {
+      return NextResponse.json({ error: "session_id required" }, { status: 400 });
+    }
+
     const ip = getClientIp(request);
 
     const { data: profile } = await supabase
@@ -43,17 +74,40 @@ export async function POST(request: Request) {
       .eq("id", user.id)
       .single();
 
-    // มี session อื่น และยังออนไลน์อยู่ → บล็อก
+    // heartbeat — อัปเดต last_seen อย่างเดียว ถ้าเป็น session เดียวกัน
+    if (action === "heartbeat") {
+      if (
+        profile?.active_session_id &&
+        profile.active_session_id !== session_id
+      ) {
+        return NextResponse.json({
+          valid: false,
+          reason: "session_replaced",
+          message: "มีการเข้าสู่ระบบจากอุปกรณ์อื่น",
+        });
+      }
+
+      await supabase
+        .from("profiles")
+        .update({ last_seen: new Date().toISOString(), last_ip: ip })
+        .eq("id", user.id);
+
+      return NextResponse.json({ success: true, valid: true });
+    }
+
+    // claim — ขอเข้า session ใหม่
     if (profile?.active_session_id && profile.active_session_id !== session_id) {
-      const lastSeen = profile.last_seen ? new Date(profile.last_seen).getTime() : 0;
+      const lastSeen = profile.last_seen
+        ? new Date(profile.last_seen).getTime()
+        : 0;
       const minutesAgo = (Date.now() - lastSeen) / 60000;
 
-      if (!force && minutesAgo <= ONLINE_MINUTES) {
+      if (minutesAgo <= ONLINE_MINUTES) {
         return NextResponse.json(
           {
             error: "user_in_use",
             message:
-              "ผู้ใช้นี้กำลังใช้งานอยู่บนอุปกรณ์อื่น กรุณาลองใหม่ภายหลัง หรือให้ออกจากระบบที่เครื่องเดิมก่อน",
+              "ผู้ใช้นี้กำลังใช้งานอยู่บนอุปกรณ์อื่น กรุณาลองใหม่ใน 2–3 นาที หรือกดออกจากระบบที่เครื่องเดิมก่อน",
             last_seen: profile.last_seen,
             last_ip: profile.last_ip,
           },
@@ -103,7 +157,7 @@ export async function GET(request: Request) {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("active_session_id")
+      .select("active_session_id, last_seen")
       .eq("id", user.id)
       .single();
 
