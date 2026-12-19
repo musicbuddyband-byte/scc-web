@@ -13,6 +13,22 @@ type Member = {
   expiry_date: string | null;
   last_seen: string | null;
   created_at: string;
+  phone?: string | null;
+  profession?: string | null;
+  company_name?: string | null;
+  registration_type?: string | null;
+  status?: string | null;
+};
+
+type ExtraInfo = {
+  phone?: string | null;
+  profession?: string | null;
+  company_name?: string | null;
+  registration_type?: string | null;
+  product_interest?: string | null;
+  contact_channel?: string | null;
+  contact_value?: string | null;
+  org_role?: string | null;
 };
 
 const planColors: Record<string, string> = {
@@ -25,7 +41,6 @@ const planColors: Record<string, string> = {
 const PLAN_OPTIONS = ["free", "basic", "pro", "enterprise"] as const;
 const ROLE_OPTIONS = ["user", "admin"] as const;
 
-/** ออนไลน์ถ้า last_seen ภายใน 10 นาที */
 function getOnlineStatus(lastSeen: string | null | undefined) {
   if (!lastSeen) {
     return { label: "ไม่เคยเข้า", color: "text-slate-500", dot: "bg-slate-500", online: false };
@@ -69,142 +84,154 @@ export default function AdminMembers({
 }) {
   const [members, setMembers] = useState(initialMembers);
   const [selected, setSelected] = useState<Member | null>(null);
+  const [extra, setExtra] = useState<ExtraInfo | null>(null);
   const [plan, setPlan] = useState("free");
   const [role, setRole] = useState("user");
   const [expiresAt, setExpiresAt] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const openEdit = (m: Member) => {
+  const openEdit = async (m: Member) => {
     setSelected(m);
     setPlan(m.plan || "free");
     setRole(m.role || "user");
     setExpiresAt(
-      m.expiry_date
-        ? new Date(m.expiry_date).toISOString().slice(0, 10)
-        : ""
+      m.expiry_date ? new Date(m.expiry_date).toISOString().slice(0, 10) : ""
     );
     setMessage(null);
+    setExtra({
+      phone: m.phone,
+      profession: m.profession,
+      company_name: m.company_name,
+      registration_type: m.registration_type,
+    });
+
+    const supabase = createClient();
+    const [{ data: profile }, { data: req }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("phone, profession, company_name, registration_type, status")
+        .eq("id", m.id)
+        .maybeSingle(),
+      supabase
+        .from("registration_requests")
+        .select(
+          "phone, profession, company_name, registration_type, product_interest, contact_channel, contact_value, org_role"
+        )
+        .eq("email", m.email || "")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    setExtra({
+      phone: profile?.phone || req?.phone || m.phone,
+      profession: profile?.profession || req?.profession || m.profession,
+      company_name:
+        profile?.company_name || req?.company_name || m.company_name,
+      registration_type:
+        profile?.registration_type ||
+        req?.registration_type ||
+        m.registration_type,
+      product_interest: req?.product_interest,
+      contact_channel: req?.contact_channel,
+      contact_value: req?.contact_value,
+      org_role: req?.org_role,
+    });
   };
 
   const handleSave = async () => {
     if (!selected) return;
     setSaving(true);
     setMessage(null);
-
     const supabase = createClient();
-    const updates = {
-      plan,
-      role,
-      expiry_date: expiresAt ? new Date(expiresAt).toISOString() : null,
-    };
-
     const { error } = await supabase
       .from("profiles")
-      .update(updates)
+      .update({
+        plan,
+        role,
+        expiry_date: expiresAt ? new Date(expiresAt).toISOString() : null,
+      })
       .eq("id", selected.id);
 
+    setSaving(false);
     if (error) {
       setMessage("บันทึกไม่สำเร็จ: " + error.message);
-      setSaving(false);
       return;
     }
 
     setMembers((prev) =>
-      prev.map((m) =>
-        m.id === selected.id
+      prev.map((x) =>
+        x.id === selected.id
           ? {
-              ...m,
+              ...x,
               plan,
               role,
               expiry_date: expiresAt
                 ? new Date(expiresAt).toISOString()
                 : null,
             }
-          : m
+          : x
       )
     );
-
     setMessage("บันทึกสำเร็จ");
-    setSaving(false);
-
-    setTimeout(() => {
-      setSelected(null);
-      setMessage(null);
-    }, 800);
   };
-
-  if (members.length === 0) {
-    return (
-      <div className="rounded-2xl border border-white/5 bg-white/[0.03] p-10 text-center text-slate-500 text-sm">
-        ยังไม่มีสมาชิก
-      </div>
-    );
-  }
 
   return (
     <>
-      <div className="rounded-2xl border border-white/5 bg-white/[0.03] overflow-hidden">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+        <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+          <h2 className="font-semibold">สมาชิกในระบบ</h2>
+          <span className="text-sm text-slate-400">{members.length} คน</span>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-white/5 text-left text-xs text-slate-500">
+          <table className="min-w-full text-sm text-left">
+            <thead className="text-xs uppercase tracking-wide text-slate-500 bg-white/[0.02]">
+              <tr>
                 <th className="px-4 py-3 font-medium">ชื่อ / อีเมล</th>
-                <th className="px-4 py-3 font-medium">สถานะ</th>
-                <th className="px-4 py-3 font-medium">แพ็กเกจ</th>
+                <th className="px-4 py-3 font-medium">แพ็ก</th>
                 <th className="px-4 py-3 font-medium">Role</th>
                 <th className="px-4 py-3 font-medium">หมดอายุ</th>
+                <th className="px-4 py-3 font-medium">สถานะ</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-white/5">
               {members.map((m) => {
-                const status = getOnlineStatus(m.last_seen);
+                const st = getOnlineStatus(m.last_seen);
                 return (
                   <tr
                     key={m.id}
                     onClick={() => openEdit(m)}
-                    className="border-b border-white/5 last:border-0 hover:bg-white/[0.04] cursor-pointer transition"
+                    className="hover:bg-white/[0.03] cursor-pointer"
                   >
                     <td className="px-4 py-3">
-                      <div className="font-medium truncate max-w-[160px]">
+                      <div className="font-medium text-slate-100">
                         {m.full_name || "—"}
                       </div>
-                      <div className="text-xs text-slate-500 truncate max-w-[160px]">
-                        {m.email}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1.5 text-xs ${status.color}`}>
-                        <span
-                          className={`w-2 h-2 rounded-full ${status.dot} ${
-                            status.online ? "animate-pulse ring-2 ring-emerald-400/30" : ""
-                          }`}
-                        />
-                        {status.label}
-                      </span>
+                      <div className="text-xs text-slate-500">{m.email}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-block text-xs px-2 py-0.5 rounded-md capitalize ${
+                        className={`text-xs px-2 py-0.5 rounded-full capitalize ${
                           planColors[m.plan] || planColors.free
                         }`}
                       >
                         {m.plan}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`text-xs ${
-                          m.role === "admin" ? "text-amber-400" : "text-slate-400"
-                        }`}
-                      >
-                        {m.role}
-                      </span>
+                    <td className="px-4 py-3 capitalize text-slate-300">
+                      {m.role}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="px-4 py-3 text-slate-400">
                       {m.expiry_date
                         ? new Date(m.expiry_date).toLocaleDateString("th-TH")
                         : "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-1.5 ${st.color}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                        {st.label}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -212,22 +239,21 @@ export default function AdminMembers({
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] text-slate-600 px-4 py-2 border-t border-white/5">
-          คลิกที่แถวเพื่อแก้ไขแพ็กเกจ / role / วันหมดอายุ
+        <p className="px-5 py-3 text-xs text-slate-500 border-t border-white/5">
+          คลิกที่แถวเพื่อดูข้อมูลลงทะเบียน / แก้แพ็กเกจ / role / วันหมดอายุ
         </p>
       </div>
 
-      {/* Edit Modal */}
       {selected && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111827] p-6 shadow-2xl"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#111827] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between mb-5">
+            <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-semibold">
                   {selected.full_name || "แก้ไขสมาชิก"}
@@ -240,6 +266,44 @@ export default function AdminMembers({
               >
                 <X size={18} />
               </button>
+            </div>
+
+            {/* ข้อมูลที่ลงทะเบียน */}
+            <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-1.5 text-sm">
+              <p className="text-xs font-medium text-slate-400 mb-2">
+                ข้อมูลจากใบสมัคร / โปรไฟล์
+              </p>
+              <Row label="เบอร์โทร" value={extra?.phone} />
+              <Row label="อาชีพ" value={extra?.profession} />
+              <Row label="บริษัท" value={extra?.company_name} />
+              <Row
+                label="ประเภทสมัคร"
+                value={
+                  extra?.registration_type === "trial"
+                    ? "ทดลองใช้"
+                    : extra?.registration_type === "interested"
+                      ? "สนใจโปรแกรม / ขอใบเสนอราคา"
+                      : extra?.registration_type
+                }
+              />
+              <Row label="บทบาทในบริษัท (ตอนสมัคร)" value={extra?.org_role} />
+              <Row label="ผลิตภัณฑ์ที่สนใจ" value={extra?.product_interest} />
+              <Row
+                label="ช่องทางติดต่อกลับ"
+                value={
+                  extra?.contact_channel || extra?.contact_value
+                    ? `${(extra?.contact_channel || "").toUpperCase()} ${extra?.contact_value || ""}`.trim()
+                    : null
+                }
+              />
+              <Row
+                label="สมัครเมื่อ"
+                value={
+                  selected.created_at
+                    ? new Date(selected.created_at).toLocaleString("th-TH")
+                    : null
+                }
+              />
             </div>
 
             <div className="space-y-4">
@@ -336,5 +400,14 @@ export default function AdminMembers({
         </div>
       )}
     </>
+  );
+}
+
+function Row({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div className="flex gap-2 text-xs sm:text-sm">
+      <span className="text-slate-500 shrink-0 w-28">{label}</span>
+      <span className="text-slate-200 break-all">{value || "—"}</span>
+    </div>
   );
 }

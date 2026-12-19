@@ -6,8 +6,13 @@ import { createClient } from "@/lib/supabase/client";
 type Plan = {
   id: string;
   name: string;
-  price: number;
-  period: string;
+  price_monthly: number;
+  price_yearly: number;
+  extra_seat_monthly: number;
+  extra_seat_yearly: number;
+  included_seats: number;
+  period_label_monthly?: string;
+  period_label_yearly?: string;
   desc?: string;
 };
 
@@ -22,12 +27,56 @@ type Pricing = {
 
 const DEFAULT: Pricing = {
   plans: [
-    { id: "basic", name: "Basic", price: 1500, period: "เดือน", desc: "" },
-    { id: "pro", name: "Pro", price: 3500, period: "เดือน", desc: "" },
-    { id: "enterprise", name: "Enterprise", price: 0, period: "ติดต่อ", desc: "" },
+    {
+      id: "basic",
+      name: "Basic",
+      price_monthly: 1500,
+      price_yearly: 15000,
+      extra_seat_monthly: 300,
+      extra_seat_yearly: 3000,
+      included_seats: 1,
+      desc: "รายเดือน / รายปี + ที่นั่งเพิ่ม",
+    },
+    {
+      id: "pro",
+      name: "Pro",
+      price_monthly: 3500,
+      price_yearly: 35000,
+      extra_seat_monthly: 500,
+      extra_seat_yearly: 5000,
+      included_seats: 3,
+      desc: "ทีมงาน",
+    },
+    {
+      id: "enterprise",
+      name: "Enterprise",
+      price_monthly: 0,
+      price_yearly: 0,
+      extra_seat_monthly: 0,
+      extra_seat_yearly: 0,
+      included_seats: 10,
+      desc: "ติดต่อโดยตรง",
+    },
   ],
   promo: { enabled: false, label: "", discount_percent: 0 },
 };
+
+function normalize(raw: any): Pricing {
+  if (!raw?.plans?.length) return DEFAULT;
+  return {
+    plans: raw.plans.map((p: any) => ({
+      id: p.id || p.name?.toLowerCase() || "plan",
+      name: p.name || p.id,
+      price_monthly: Number(p.price_monthly ?? p.price ?? 0),
+      price_yearly: Number(p.price_yearly ?? 0),
+      extra_seat_monthly: Number(p.extra_seat_monthly ?? 0),
+      extra_seat_yearly: Number(p.extra_seat_yearly ?? 0),
+      included_seats: Number(p.included_seats ?? 1),
+      desc: p.desc || "",
+    })),
+    promo: raw.promo || DEFAULT.promo,
+  };
+}
 
 export default function AdminPricing() {
   const [data, setData] = useState<Pricing>(DEFAULT);
@@ -42,12 +91,7 @@ export default function AdminPricing() {
       .eq("key", "pricing")
       .maybeSingle()
       .then(({ data: row }) => {
-        if (row?.value?.plans) {
-          setData({
-            plans: row.value.plans,
-            promo: row.value.promo || DEFAULT.promo,
-          });
-        }
+        if (row?.value) setData(normalize(row.value));
       });
   }, []);
 
@@ -61,7 +105,7 @@ export default function AdminPricing() {
       updated_at: new Date().toISOString(),
     });
     setLoading(false);
-    setMsg(error ? error.message : "บันทึกราคาแล้ว — หน้า /pricing และ /renew ใช้ค่าใหม่ทันที");
+    setMsg(error ? error.message : "บันทึกราคาแล้ว — ใช้ได้ทันทีโดยไม่ต้อง deploy");
   };
 
   const updatePlan = (index: number, patch: Partial<Plan>) => {
@@ -76,48 +120,88 @@ export default function AdminPricing() {
       <div>
         <h2 className="font-semibold">ราคาแพ็กเกจ / โปรโมชัน</h2>
         <p className="text-xs text-slate-500 mt-1">
-          แก้แล้วกดบันทึก ไม่ต้อง push หรือ deploy ใหม่
+          รายเดือน · รายปี · ที่นั่งสมาชิกเพิ่ม — แก้แล้วกดบันทึก ไม่ต้อง push
         </p>
       </div>
 
       {data.plans.map((p, i) => (
         <div
           key={p.id}
-          className="grid grid-cols-2 md:grid-cols-4 gap-2 border border-white/10 rounded-xl p-3"
+          className="space-y-2 border border-white/10 rounded-xl p-3"
         >
-          <div>
-            <label className="text-[11px] text-slate-500">ชื่อ</label>
-            <input
-              value={p.name}
-              onChange={(e) => updatePlan(i, { name: e.target.value })}
-              className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
-            />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[11px] text-slate-500">ชื่อแพ็ก</label>
+              <input
+                value={p.name}
+                onChange={(e) => updatePlan(i, { name: e.target.value })}
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500">ที่นั่งรวมในแพ็ก</label>
+              <input
+                type="number"
+                value={p.included_seats}
+                onChange={(e) =>
+                  updatePlan(i, { included_seats: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
           </div>
-          <div>
-            <label className="text-[11px] text-slate-500">ราคา (บาท) 0 = ติดต่อ</label>
-            <input
-              type="number"
-              value={p.price}
-              onChange={(e) => updatePlan(i, { price: Number(e.target.value) })}
-              className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
-            />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div>
+              <label className="text-[11px] text-slate-500">รายเดือน (บาท)</label>
+              <input
+                type="number"
+                value={p.price_monthly}
+                onChange={(e) =>
+                  updatePlan(i, { price_monthly: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500">รายปี (บาท)</label>
+              <input
+                type="number"
+                value={p.price_yearly}
+                onChange={(e) =>
+                  updatePlan(i, { price_yearly: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500">ที่นั่งเพิ่ม / เดือน</label>
+              <input
+                type="number"
+                value={p.extra_seat_monthly}
+                onChange={(e) =>
+                  updatePlan(i, { extra_seat_monthly: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500">ที่นั่งเพิ่ม / ปี</label>
+              <input
+                type="number"
+                value={p.extra_seat_yearly}
+                onChange={(e) =>
+                  updatePlan(i, { extra_seat_yearly: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
           </div>
-          <div>
-            <label className="text-[11px] text-slate-500">รอบบิล</label>
-            <input
-              value={p.period}
-              onChange={(e) => updatePlan(i, { period: e.target.value })}
-              className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-slate-500">คำอธิบายสั้น</label>
-            <input
-              value={p.desc || ""}
-              onChange={(e) => updatePlan(i, { desc: e.target.value })}
-              className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
-            />
-          </div>
+          <input
+            value={p.desc || ""}
+            onChange={(e) => updatePlan(i, { desc: e.target.value })}
+            placeholder="คำอธิบายสั้น"
+            className="w-full px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+          />
         </div>
       ))}
 
@@ -141,7 +225,7 @@ export default function AdminPricing() {
         </label>
         <div className="grid grid-cols-2 gap-2">
           <input
-            placeholder="ข้อความโปร เช่น ลด 20%"
+            placeholder="ข้อความโปร"
             value={data.promo?.label || ""}
             onChange={(e) =>
               setData((d) => ({

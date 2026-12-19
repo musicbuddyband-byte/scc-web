@@ -3,34 +3,86 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const DEFAULT_FEATURES = [
-  { key: "boq_basic", label: "BOQ พื้นฐาน" },
-  { key: "boq_export", label: "ส่งออก BOQ" },
+type CatalogItem = { key: string; label: string };
+
+const STARTER: CatalogItem[] = [
+  { key: "boq_view", label: "ดูโครงสร้าง / BOQ" },
+  { key: "boq_edit", label: "แก้ไขรายการคำนวณ" },
+  { key: "boq_export_pdf", label: "PDF / พิมพ์" },
+  { key: "boq_export_excel", label: "Export Excel" },
   { key: "master_items", label: "คลังวัสดุ" },
-  { key: "reports", label: "รายงาน" },
   { key: "multi_project", label: "หลายโปรเจกต์" },
-  { key: "api_access", label: "API" },
+  { key: "reports", label: "รายงาน" },
 ];
 
 type Profile = { id: string; email: string | null; full_name: string | null };
-type Feat = { feature_key: string; enabled: boolean; expires_at: string | null };
+type Feat = { feature_key: string; enabled: boolean };
 
 export default function AdminFeatures() {
+  const [catalog, setCatalog] = useState<CatalogItem[]>(STARTER);
+  const [newKey, setNewKey] = useState("");
+  const [newLabel, setNewLabel] = useState("");
+  const [catalogMsg, setCatalogMsg] = useState("");
+
   const [members, setMembers] = useState<Profile[]>([]);
   const [userId, setUserId] = useState("");
-  const [feats, setFeats] = useState<Record<string, Feat>>({});
+  const [feats, setFeats] = useState<Record<string, boolean>>({});
   const [msg, setMsg] = useState("");
   const [q, setQ] = useState("");
 
   useEffect(() => {
     const supabase = createClient();
     supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "feature_catalog")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (Array.isArray(data?.value) && data.value.length) {
+          // support both string[] and {key,label}[]
+          const items = data.value.map((x: any) =>
+            typeof x === "string"
+              ? { key: x, label: x }
+              : { key: x.key, label: x.label || x.key }
+          );
+          setCatalog(items);
+        }
+      });
+
+    supabase
       .from("profiles")
       .select("id, email, full_name")
-      .eq("status", "approved")
       .order("email")
       .then(({ data }) => setMembers((data as Profile[]) || []));
   }, []);
+
+  const saveCatalog = async () => {
+    setCatalogMsg("");
+    const supabase = createClient();
+    const { error } = await supabase.from("site_settings").upsert({
+      key: "feature_catalog",
+      value: catalog,
+      updated_at: new Date().toISOString(),
+    });
+    setCatalogMsg(error ? error.message : "บันทึกรายการฟีเจอร์แล้ว");
+  };
+
+  const addCatalogItem = () => {
+    const key = newKey.trim().toLowerCase().replace(/\s+/g, "_");
+    const label = newLabel.trim();
+    if (!key || !label) return;
+    if (catalog.some((c) => c.key === key)) {
+      setCatalogMsg("key ซ้ำ");
+      return;
+    }
+    setCatalog((c) => [...c, { key, label }]);
+    setNewKey("");
+    setNewLabel("");
+  };
+
+  const removeCatalogItem = (key: string) => {
+    setCatalog((c) => c.filter((x) => x.key !== key));
+  };
 
   const loadFeatures = async (id: string) => {
     setUserId(id);
@@ -38,15 +90,15 @@ export default function AdminFeatures() {
     const supabase = createClient();
     const { data } = await supabase
       .from("member_features")
-      .select("feature_key, enabled, expires_at")
+      .select("feature_key, enabled")
       .eq("user_id", id);
 
-    const map: Record<string, Feat> = {};
-    DEFAULT_FEATURES.forEach((f) => {
-      map[f.key] = { feature_key: f.key, enabled: false, expires_at: null };
+    const map: Record<string, boolean> = {};
+    catalog.forEach((f) => {
+      map[f.key] = false;
     });
     (data || []).forEach((row: Feat) => {
-      map[row.feature_key] = row;
+      map[row.feature_key] = !!row.enabled;
     });
     setFeats(map);
   };
@@ -55,22 +107,15 @@ export default function AdminFeatures() {
     if (!userId) return;
     const supabase = createClient();
     const { error } = await supabase.from("member_features").upsert(
-      {
-        user_id: userId,
-        feature_key: key,
-        enabled,
-      },
+      { user_id: userId, feature_key: key, enabled },
       { onConflict: "user_id,feature_key" }
     );
     if (error) {
       setMsg(error.message);
       return;
     }
-    setFeats((prev) => ({
-      ...prev,
-      [key]: { ...prev[key], feature_key: key, enabled },
-    }));
-    setMsg("บันทึกแล้ว");
+    setFeats((prev) => ({ ...prev, [key]: enabled }));
+    setMsg("บันทึกสิทธิ์สมาชิกแล้ว");
   };
 
   const filtered = members.filter((m) => {
@@ -83,52 +128,105 @@ export default function AdminFeatures() {
   });
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-6">
       <div>
-        <h2 className="font-semibold">เปิด/ปิดฟีเจอร์แอปรายสมาชิก</h2>
+        <h2 className="font-semibold">กำหนดรายการฟีเจอร์ทั้งระบบ</h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          เลือกสมาชิกแล้วติ๊กฟีเจอร์ — แอปต้องอ่านตาราง member_features ตอนใช้งาน
+          กำหนดก่อนว่ามีฟีเจอร์อะไรบ้าง แล้วค่อยเปิด/ปิดทีละสมาชิกด้านล่าง
         </p>
       </div>
 
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="ค้นหาอีเมล / ชื่อ"
-        className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
-      />
-
-      <select
-        value={userId}
-        onChange={(e) => loadFeatures(e.target.value)}
-        className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
-      >
-        <option value="">-- เลือกสมาชิก --</option>
-        {filtered.map((m) => (
-          <option key={m.id} value={m.id}>
-            {(m.full_name || "—") + " · " + (m.email || "")}
-          </option>
-        ))}
-      </select>
-
-      {userId && (
-        <div className="grid sm:grid-cols-2 gap-2">
-          {DEFAULT_FEATURES.map((f) => (
-            <label
-              key={f.key}
-              className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm"
+      <ul className="space-y-2">
+        {catalog.map((c) => (
+          <li
+            key={c.key}
+            className="flex items-center gap-2 text-sm border border-white/10 rounded-lg px-3 py-2"
+          >
+            <span className="font-mono text-xs text-slate-500 w-36 shrink-0">
+              {c.key}
+            </span>
+            <span className="flex-1 text-slate-200">{c.label}</span>
+            <button
+              type="button"
+              onClick={() => removeCatalogItem(c.key)}
+              className="text-xs text-rose-400"
             >
-              <span>{f.label}</span>
-              <input
-                type="checkbox"
-                checked={!!feats[f.key]?.enabled}
-                onChange={(e) => toggle(f.key, e.target.checked)}
-              />
-            </label>
+              ลบ
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input
+          value={newKey}
+          onChange={(e) => setNewKey(e.target.value)}
+          placeholder="key เช่น boq_export_pdf"
+          className="px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+        />
+        <input
+          value={newLabel}
+          onChange={(e) => setNewLabel(e.target.value)}
+          placeholder="ชื่อที่แสดง เช่น PDF / พิมพ์"
+          className="px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+        />
+        <button
+          type="button"
+          onClick={addCatalogItem}
+          className="px-3 py-1.5 rounded-lg bg-white/10 text-sm"
+        >
+          เพิ่มฟีเจอร์
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={saveCatalog}
+        className="px-4 py-2 rounded-lg bg-blue-600 text-sm"
+      >
+        บันทึกรายการฟีเจอร์
+      </button>
+      {catalogMsg && <p className="text-xs text-emerald-400">{catalogMsg}</p>}
+
+      <div className="border-t border-white/10 pt-5 space-y-3">
+        <h3 className="font-medium text-sm">เปิด/ปิดให้สมาชิกรายคน</h3>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="ค้นหาอีเมล / ชื่อ"
+          className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+        />
+        <select
+          value={userId}
+          onChange={(e) => loadFeatures(e.target.value)}
+          className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+        >
+          <option value="">-- เลือกสมาชิก --</option>
+          {filtered.map((m) => (
+            <option key={m.id} value={m.id}>
+              {(m.full_name || "—") + " · " + (m.email || "")}
+            </option>
           ))}
-        </div>
-      )}
-      {msg && <p className="text-xs text-emerald-400">{msg}</p>}
+        </select>
+
+        {userId && (
+          <div className="grid sm:grid-cols-2 gap-2">
+            {catalog.map((f) => (
+              <label
+                key={f.key}
+                className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm"
+              >
+                <span>{f.label}</span>
+                <input
+                  type="checkbox"
+                  checked={!!feats[f.key]}
+                  onChange={(e) => toggle(f.key, e.target.checked)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+        {msg && <p className="text-xs text-emerald-400">{msg}</p>}
+      </div>
     </div>
   );
 }
