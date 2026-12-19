@@ -5,7 +5,6 @@ import {
   Users,
   Ticket,
   AlertCircle,
-  CheckCircle2,
   ArrowLeft,
   LayoutDashboard,
   UserPlus,
@@ -18,6 +17,9 @@ import AdminRegistrations from "@/components/admin/AdminRegistrations";
 import AdminRenewals from "@/components/admin/AdminRenewals";
 import AdminAnnouncements from "@/components/admin/AdminAnnouncements";
 import AdminSettings from "@/components/admin/AdminSettings";
+import AdminPricing from "@/components/admin/AdminPricing";
+import AdminQuotes from "@/components/admin/AdminQuotes";
+import AdminFeatures from "@/components/admin/AdminFeatures";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -40,7 +42,7 @@ export default async function AdminPage() {
     .select("*", { count: "exact", head: true });
 
   const { count: pendingMembers } = await supabase
-    .from("profiles")
+    .from("registration_requests")
     .select("*", { count: "exact", head: true })
     .eq("status", "pending");
 
@@ -54,7 +56,6 @@ export default async function AdminPage() {
     .select("*", { count: "exact", head: true })
     .eq("status", "pending");
 
-  // visitors last 7 days
   const weekAgo = new Date();
   weekAgo.setDate(weekAgo.getDate() - 7);
   const { count: viewsWeek } = await supabase
@@ -80,12 +81,6 @@ export default async function AdminPage() {
     .select("*")
     .order("created_at", { ascending: false })
     .limit(100);
-
-  const { data: renewals } = await supabase
-    .from("renewal_requests")
-    .select("*, profiles(email, full_name)")
-    .order("created_at", { ascending: false })
-    .limit(50);
 
   const { data: announcements } = await supabase
     .from("announcements")
@@ -171,7 +166,7 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 py-8 space-y-10">
         <section>
           <h1 className="text-lg font-semibold mb-4">ภาพรวมระบบ</h1>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -180,7 +175,9 @@ export default async function AdminPage() {
                 key={s.label}
                 className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
               >
-                <div className={`w-9 h-9 rounded-xl ${s.bg} flex items-center justify-center mb-3`}>
+                <div
+                  className={`w-9 h-9 rounded-xl ${s.bg} flex items-center justify-center mb-3`}
+                >
                   <s.icon size={18} className={s.color} />
                 </div>
                 <div className="text-2xl font-bold">{s.value}</div>
@@ -190,18 +187,38 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        <div className="grid lg:grid-cols-2 gap-6">
+        {/* สมัคร + ต่ออายุ/สลิป */}
+        <section className="grid lg:grid-cols-2 gap-6">
           <AdminRegistrations />
-          <AdminRenewals initial={(renewals as any) || []} />
-        </div>
+          <AdminRenewals />
+        </section>
 
-        <div className="grid lg:grid-cols-2 gap-6">
-          <AdminTickets initialTickets={tickets || []} />
-          <AdminAnnouncements initial={(announcements as any) || []} />
+        {/* ใบเสนอราคา */}
+        <section>
+          <AdminQuotes />
+        </section>
+
+        {/* ราคา + ฟีเจอร์ */}
+        <section className="grid lg:grid-cols-2 gap-6">
+          <AdminPricing />
+          <AdminFeatures />
+        </section>
+
+        {/* ธนาคาร + ข่าว */}
+        <section className="grid lg:grid-cols-2 gap-6">
           <AdminSettings />
-        </div>
+          <AdminAnnouncements initial={(announcements as any) || []} />
+        </section>
 
-        <AdminMembers initialMembers={members || []} />
+        {/* Ticket */}
+        <section>
+          <AdminTickets initialTickets={tickets || []} />
+        </section>
+
+        {/* สมาชิกรายการเดิม */}
+        <section>
+          <AdminMembers initialMembers={members || []} />
+        </section>
       </main>
     </div>
   );
