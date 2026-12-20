@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Clock, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { Clock, CheckCircle2, Loader2, AlertCircle, Trash2 } from "lucide-react";
 
 type Ticket = {
   id: string;
@@ -59,6 +59,24 @@ export default function AdminTickets({
       if (selected?.id === id) {
         setSelected({ ...selected, status });
       }
+    }
+    setUpdating(false);
+  };
+
+  const deleteTicket = async (id: string) => {
+    if (!confirm("ลบรายการแจ้งปัญหานี้ถาวร?")) return;
+    setUpdating(true);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("support_tickets")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      alert("ลบไม่สำเร็จ: " + error.message);
+    } else {
+      setTickets((prev) => prev.filter((t) => t.id !== id));
+      if (selected?.id === id) setSelected(null);
     }
     setUpdating(false);
   };
@@ -145,12 +163,24 @@ export default function AdminTickets({
               ))}
             </div>
 
-            <button
-              onClick={() => setSelected(null)}
-              className="w-full py-2.5 rounded-xl border border-white/10 text-sm hover:bg-white/5 transition"
-            >
-              ปิด
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={updating}
+                onClick={() => void deleteTicket(selected.id)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-red-500/40 text-red-300 text-sm hover:bg-red-500/10 transition disabled:opacity-50"
+              >
+                <Trash2 size={14} />
+                ลบรายการ
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="flex-1 py-2.5 rounded-xl border border-white/10 text-sm hover:bg-white/5 transition"
+              >
+                ปิด
+              </button>
+            </div>
           </div>
         </div>
       )}
