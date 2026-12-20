@@ -17,6 +17,7 @@ type Plan = {
   included_seats?: number;
   desc?: string;
   highlights?: string[];
+  cta_label?: string;
 };
 
 const FALLBACK: Plan[] = [
@@ -88,7 +89,22 @@ export default function PricingPage() {
       .eq("key", "pricing")
       .maybeSingle()
       .then(({ data }) => {
-        if (data?.value?.plans?.length) setPlans(data.value.plans);
+        if (data?.value?.plans?.length) {
+          // รวมกับ FALLBACK ถ้า highlights ยังไม่มีใน DB
+          const merged = data.value.plans.map((p: Plan, idx: number) => {
+            const fb = FALLBACK[idx] || FALLBACK[0];
+            const highlights =
+              Array.isArray(p.highlights) && p.highlights.length
+                ? p.highlights
+                : fb.highlights || [];
+            return {
+              ...fb,
+              ...p,
+              highlights,
+            };
+          });
+          setPlans(merged);
+        }
         if (data?.value?.promo) setPromo(data.value.promo);
         if (data?.value?.trial_note) setTrialNote(data.value.trial_note);
       });
@@ -257,7 +273,8 @@ export default function PricingPage() {
                       : "bg-white/5 hover:bg-white/10 border border-white/10"
                   }`}
                 >
-                  {isContact ? "ติดต่อฝ่ายขาย" : "เริ่มใช้งาน"}
+                  {p.cta_label ||
+                    (isContact ? "ติดต่อฝ่ายขาย" : "เริ่มใช้งาน")}
                 </Link>
               </div>
             );
