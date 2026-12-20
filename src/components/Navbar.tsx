@@ -28,15 +28,33 @@ export default function Navbar() {
 
   useEffect(() => {
     const supabase = createClient();
+    const cacheKey = "scc_nav_user";
 
     const loadUser = async () => {
+      // โชว์จาก cache ก่อน ลดความรู้สึกหน่วงตอนสลับหน้า
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          setUser(JSON.parse(cached) as AuthUser);
+          setLoading(false);
+        }
+      } catch {
+        /* ignore */
+      }
+
       const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const authUser = session?.user;
 
       if (!authUser) {
         setUser(null);
         setLoading(false);
+        try {
+          sessionStorage.removeItem(cacheKey);
+        } catch {
+          /* ignore */
+        }
         return;
       }
 
@@ -46,20 +64,32 @@ export default function Navbar() {
         .eq("id", authUser.id)
         .single();
 
-      setUser({
+      const next: AuthUser = {
         email: profile?.email || authUser.email || "",
         role: profile?.role || "user",
         full_name: profile?.full_name || null,
-      });
+      };
+      setUser(next);
       setLoading(false);
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
     };
 
-    loadUser();
+    void loadUser();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      loadUser();
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT" ||
+        event === "USER_UPDATED"
+      ) {
+        void loadUser();
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -83,6 +113,11 @@ export default function Navbar() {
     }
 
     await supabase.auth.signOut();
+    try {
+      sessionStorage.removeItem("scc_nav_user");
+    } catch {
+      /* ignore */
+    }
     setUser(null);
     setOpen(false);
     router.push("/");

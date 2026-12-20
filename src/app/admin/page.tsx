@@ -37,56 +37,60 @@ export default async function AdminPage() {
 
   if (profile && profile.role !== "admin") redirect("/");
 
-  const { count: totalMembers } = await supabase
-    .from("profiles")
-    .select("*", { count: "exact", head: true });
-
-  const { count: pendingMembers } = await supabase
-    .from("registration_requests")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "pending");
-
-  const { count: openTickets } = await supabase
-    .from("support_tickets")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "open");
-
-  const { count: pendingRenewals } = await supabase
-    .from("renewal_requests")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "pending");
-
+  // โหลดขนานกัน ลดเวลารอรวม (เดิมยิงทีละคำสั่ง)
   const weekAgo = new Date();
   weekAgo.setDate(weekAgo.getDate() - 7);
-  const { count: viewsWeek } = await supabase
-    .from("page_views")
-    .select("*", { count: "exact", head: true })
-    .gte("created_at", weekAgo.toISOString());
-
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
-  const { count: viewsToday } = await supabase
-    .from("page_views")
-    .select("*", { count: "exact", head: true })
-    .gte("created_at", todayStart.toISOString());
 
-  const { data: tickets } = await supabase
-    .from("support_tickets")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  const { data: members } = await supabase
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  const { data: announcements } = await supabase
-    .from("announcements")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const [
+    { count: totalMembers },
+    { count: pendingMembers },
+    { count: openTickets },
+    { count: pendingRenewals },
+    { count: viewsWeek },
+    { count: viewsToday },
+    { data: tickets },
+    { data: members },
+    { data: announcements },
+  ] = await Promise.all([
+    supabase.from("profiles").select("*", { count: "exact", head: true }),
+    supabase
+      .from("registration_requests")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("support_tickets")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "open"),
+    supabase
+      .from("renewal_requests")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("page_views")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", weekAgo.toISOString()),
+    supabase
+      .from("page_views")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", todayStart.toISOString()),
+    supabase
+      .from("support_tickets")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("profiles")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("announcements")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
 
   const stats = [
     {
