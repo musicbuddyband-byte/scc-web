@@ -20,6 +20,16 @@ type Plan = {
   cta_label?: string;
 };
 
+type Addon = {
+  id: string;
+  name: string;
+  desc?: string;
+  price_monthly: number;
+  price_yearly: number;
+  feature_keys?: string[];
+  enabled?: boolean;
+};
+
 const FALLBACK: Plan[] = [
   {
     id: "basic",
@@ -71,6 +81,7 @@ const FALLBACK: Plan[] = [
 
 export default function PricingPage() {
   const [plans, setPlans] = useState<Plan[]>(FALLBACK);
+  const [addons, setAddons] = useState<Addon[]>([]);
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
   const [promo, setPromo] = useState<{
     enabled?: boolean;
@@ -90,7 +101,6 @@ export default function PricingPage() {
       .maybeSingle()
       .then(({ data }) => {
         if (data?.value?.plans?.length) {
-          // รวมกับ FALLBACK ถ้า highlights ยังไม่มีใน DB
           const merged = data.value.plans.map((p: Plan, idx: number) => {
             const fb = FALLBACK[idx] || FALLBACK[0];
             const highlights =
@@ -104,6 +114,13 @@ export default function PricingPage() {
             };
           });
           setPlans(merged);
+        }
+        if (Array.isArray(data?.value?.addons)) {
+          setAddons(
+            data.value.addons.filter(
+              (a: Addon) => a && a.enabled !== false
+            )
+          );
         }
         if (data?.value?.promo) setPromo(data.value.promo);
         if (data?.value?.trial_note) setTrialNote(data.value.trial_note);
@@ -301,6 +318,57 @@ export default function PricingPage() {
             </Link>
           </div>
         </div>
+
+        {/* Add-ons */}
+        {addons.length > 0 && (
+          <div className="max-w-5xl mx-auto mt-16">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-semibold">ฟีเจอร์เสริม</h2>
+              <p className="text-sm text-slate-400 mt-2">
+                ซื้อเพิ่มทีละชิ้นได้ โดยไม่ต้องอัปเกรดทั้งแพ็ก
+              </p>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {addons.map((a) => {
+                const price =
+                  billing === "monthly"
+                    ? Number(a.price_monthly || 0)
+                    : Number(a.price_yearly || 0);
+                return (
+                  <div
+                    key={a.id}
+                    className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-5 flex flex-col"
+                  >
+                    <h3 className="font-semibold text-white">{a.name}</h3>
+                    <p className="text-sm text-slate-400 mt-1 min-h-[40px]">
+                      {a.desc || ""}
+                    </p>
+                    <div className="mt-4 text-2xl font-bold">
+                      {price > 0 ? (
+                        <>
+                          ฿{price.toLocaleString()}
+                          <span className="text-sm font-normal text-slate-400">
+                            /{billing === "monthly" ? "เดือน" : "ปี"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-lg">ติดต่อสอบถาม</span>
+                      )}
+                    </div>
+                    <Link
+                      href={`/contact?subject=${encodeURIComponent(
+                        `สนใจฟีเจอร์เสริม: ${a.name}`
+                      )}&addon=${encodeURIComponent(a.id)}`}
+                      className="mt-5 inline-flex w-full justify-center py-2.5 rounded-xl text-sm font-medium border border-violet-500/40 text-violet-200 hover:bg-violet-500/10 transition"
+                    >
+                      สนใจ / ขอใบเสนอราคา
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </main>
 
       <Footer />

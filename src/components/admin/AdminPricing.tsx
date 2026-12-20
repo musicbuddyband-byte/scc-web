@@ -12,13 +12,26 @@ type Plan = {
   extra_seat_yearly: number;
   included_seats: number;
   desc?: string;
-  /** รายการติ๊กบนหน้า /pricing — หนึ่งบรรทัด = หนึ่งข้อ */
   highlights?: string[];
   cta_label?: string;
 };
 
+/** ฟีเจอร์เสริม ซื้อแยกจากแพ็กหลัก */
+type Addon = {
+  id: string;
+  name: string;
+  desc?: string;
+  price_monthly: number;
+  price_yearly: number;
+  /** key ใน member_features ที่จะเปิดเมื่อซื้อ */
+  feature_keys: string[];
+  enabled: boolean;
+  sort_order?: number;
+};
+
 type Pricing = {
   plans: Plan[];
+  addons?: Addon[];
   promo?: {
     enabled: boolean;
     label: string;
@@ -26,6 +39,69 @@ type Pricing = {
   };
   trial_note?: string;
 };
+
+const DEFAULT_ADDONS: Addon[] = [
+  {
+    id: "cashflow",
+    name: "Cash Flow & งวดงาน",
+    desc: "วางแผนกระแสเงินสดและงวดงานก่อสร้าง",
+    price_monthly: 490,
+    price_yearly: 4900,
+    feature_keys: ["cashflow"],
+    enabled: true,
+    sort_order: 1,
+  },
+  {
+    id: "progress",
+    name: "ความคืบหน้าโปรเจกต์",
+    desc: "ติดตาม % งานและความคืบหน้ารายกิจกรรม",
+    price_monthly: 390,
+    price_yearly: 3900,
+    feature_keys: ["project_progress"],
+    enabled: true,
+    sort_order: 2,
+  },
+  {
+    id: "material_issue",
+    name: "ควบคุมเบิกจ่ายวัสดุ",
+    desc: "บันทึกเบิก-จ่ายวัสดุในไซต์งาน",
+    price_monthly: 390,
+    price_yearly: 3900,
+    feature_keys: ["material_issue"],
+    enabled: true,
+    sort_order: 3,
+  },
+  {
+    id: "tool_stock",
+    name: "สต็อกเครื่องมือ · ไซต์",
+    desc: "ติดตามเครื่องมือและอุปกรณ์ในไซต์",
+    price_monthly: 290,
+    price_yearly: 2900,
+    feature_keys: ["tool_stock"],
+    enabled: true,
+    sort_order: 4,
+  },
+  {
+    id: "labor",
+    name: "แรงงาน & Work log",
+    desc: "บันทึกแรงงานและชั่วโมงทำงาน",
+    price_monthly: 390,
+    price_yearly: 3900,
+    feature_keys: ["labor_worklog"],
+    enabled: true,
+    sort_order: 5,
+  },
+  {
+    id: "docs",
+    name: "เอกสาร · สัญญา · รูป",
+    desc: "เก็บเอกสารสัญญาและรูปหน้างาน",
+    price_monthly: 290,
+    price_yearly: 2900,
+    feature_keys: ["documents"],
+    enabled: true,
+    sort_order: 6,
+  },
+];
 
 const DEFAULT: Pricing = {
   plans: [
@@ -85,6 +161,7 @@ const DEFAULT: Pricing = {
       cta_label: "ติดต่อฝ่ายขาย",
     },
   ],
+  addons: DEFAULT_ADDONS,
   promo: { enabled: false, label: "", discount_percent: 0 },
   trial_note:
     "ทดลองใช้: สร้างโปรเจกต์ได้ 2 · คำนวณครบหมวด · PDF ได้ · ยังไม่รวม Export Excel และคลังนำเข้า",
@@ -117,6 +194,25 @@ function normalize(raw: any): Pricing {
         cta_label: p.cta_label || fallback.cta_label || "เริ่มใช้งาน",
       };
     }),
+    addons: Array.isArray(raw.addons)
+      ? raw.addons.map((a: any, i: number) => ({
+          id: a.id || `addon_${i}`,
+          name: a.name || "Add-on",
+          desc: a.desc || "",
+          price_monthly: Number(a.price_monthly ?? 0),
+          price_yearly: Number(a.price_yearly ?? 0),
+          feature_keys: Array.isArray(a.feature_keys)
+            ? a.feature_keys.map(String)
+            : typeof a.feature_keys === "string"
+              ? a.feature_keys
+                  .split(",")
+                  .map((s: string) => s.trim())
+                  .filter(Boolean)
+              : [],
+          enabled: a.enabled !== false,
+          sort_order: Number(a.sort_order ?? i),
+        }))
+      : DEFAULT_ADDONS,
     promo: raw.promo || DEFAULT.promo,
     trial_note: raw.trial_note || DEFAULT.trial_note,
   };
@@ -151,6 +247,10 @@ export default function AdminPricing() {
           .map((h) => String(h).trim())
           .filter(Boolean),
       })),
+      addons: (data.addons || []).map((a) => ({
+        ...a,
+        feature_keys: (a.feature_keys || []).map(String).filter(Boolean),
+      })),
     };
     const { error } = await supabase.from("site_settings").upsert({
       key: "pricing",
@@ -172,17 +272,54 @@ export default function AdminPricing() {
     }));
   };
 
+  const updateAddon = (index: number, patch: Partial<Addon>) => {
+    setData((d) => ({
+      ...d,
+      addons: (d.addons || []).map((a, i) =>
+        i === index ? { ...a, ...patch } : a
+      ),
+    }));
+  };
+
+  const addAddon = () => {
+    setData((d) => ({
+      ...d,
+      addons: [
+        ...(d.addons || []),
+        {
+          id: `addon_${Date.now()}`,
+          name: "ฟีเจอร์เสริมใหม่",
+          desc: "",
+          price_monthly: 0,
+          price_yearly: 0,
+          feature_keys: [],
+          enabled: true,
+          sort_order: (d.addons || []).length + 1,
+        },
+      ],
+    }));
+  };
+
+  const removeAddon = (index: number) => {
+    setData((d) => ({
+      ...d,
+      addons: (d.addons || []).filter((_, i) => i !== index),
+    }));
+  };
+
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-6">
       <div>
         <h2 className="font-semibold">ราคาแพ็กเกจ / โปรโมชัน</h2>
         <p className="text-xs text-slate-500 mt-1">
-          แก้ชื่อ · ราคา · ที่นั่ง · คำอธิบาย ·{" "}
-          <span className="text-sky-400">รายการติ๊ก (highlights)</span> —
+          แพ็กหลัก +{" "}
+          <span className="text-sky-400">ฟีเจอร์เสริม (Add-on)</span> —
           บันทึกแล้วใช้ได้ทันที
         </p>
       </div>
 
+      {/* ===== แพ็กหลัก ===== */}
+      <p className="text-sm font-medium text-slate-300">แพ็กหลัก</p>
       {data.plans.map((p, i) => (
         <div
           key={p.id || i}
@@ -258,32 +395,24 @@ export default function AdminPricing() {
           </div>
 
           <div>
-            <label className="text-[11px] text-slate-500">
-              คำอธิบายสั้น (ใต้ชื่อแพ็ก)
-            </label>
+            <label className="text-[11px] text-slate-500">คำอธิบายสั้น</label>
             <input
               value={p.desc || ""}
               onChange={(e) => updatePlan(i, { desc: e.target.value })}
-              placeholder="เช่น BOQ ครบ + คลังวัสดุ + Export"
               className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
             />
           </div>
 
           <div>
             <label className="text-[11px] text-slate-500">
-              รายการติ๊กบนหน้าเว็บ (หนึ่งบรรทัด = หนึ่งข้อ)
+              รายการติ๊ก (หนึ่งบรรทัด = หนึ่งข้อ)
             </label>
             <textarea
               value={(p.highlights || []).join("\n")}
               onChange={(e) =>
-                updatePlan(i, {
-                  highlights: e.target.value.split("\n"),
-                })
+                updatePlan(i, { highlights: e.target.value.split("\n") })
               }
-              rows={5}
-              placeholder={
-                "โปรเจกต์ไม่จำกัด\nคลังวัสดุ + CSV\nExport Excel / PDF"
-              }
+              rows={4}
               className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm font-mono"
             />
           </div>
@@ -293,17 +422,133 @@ export default function AdminPricing() {
             <input
               value={p.cta_label || ""}
               onChange={(e) => updatePlan(i, { cta_label: e.target.value })}
-              placeholder="เริ่มใช้งาน / ติดต่อฝ่ายขาย"
               className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
             />
           </div>
         </div>
       ))}
 
+      {/* ===== Add-ons ===== */}
+      <div className="flex items-center justify-between pt-2">
+        <div>
+          <p className="text-sm font-medium text-slate-300">
+            ฟีเจอร์เสริม (Add-on)
+          </p>
+          <p className="text-[11px] text-slate-500">
+            ขายแยกจากแพ็กหลัก — สมาชิกซื้อเพิ่มได้ทีละชิ้น
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={addAddon}
+          className="text-xs px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/5"
+        >
+          + เพิ่ม Add-on
+        </button>
+      </div>
+
+      {(data.addons || []).map((a, i) => (
+        <div
+          key={a.id || i}
+          className="border border-violet-500/20 rounded-xl p-3 space-y-2 bg-violet-500/5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={a.enabled}
+                onChange={(e) => updateAddon(i, { enabled: e.target.checked })}
+              />
+              แสดงบนหน้าเว็บ
+            </label>
+            <button
+              type="button"
+              onClick={() => removeAddon(i)}
+              className="text-xs text-red-400 hover:underline"
+            >
+              ลบ
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[11px] text-slate-500">ชื่อ</label>
+              <input
+                value={a.name}
+                onChange={(e) => updateAddon(i, { name: e.target.value })}
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500">
+                ID (ภาษาอังกฤษ)
+              </label>
+              <input
+                value={a.id}
+                onChange={(e) => updateAddon(i, { id: e.target.value })}
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm font-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] text-slate-500">คำอธิบาย</label>
+            <input
+              value={a.desc || ""}
+              onChange={(e) => updateAddon(i, { desc: e.target.value })}
+              className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[11px] text-slate-500">รายเดือน (บาท)</label>
+              <input
+                type="number"
+                value={a.price_monthly}
+                onChange={(e) =>
+                  updateAddon(i, { price_monthly: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500">รายปี (บาท)</label>
+              <input
+                type="number"
+                value={a.price_yearly}
+                onChange={(e) =>
+                  updateAddon(i, { price_yearly: Number(e.target.value) })
+                }
+                className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] text-slate-500">
+              Feature keys (คั่นด้วยจุลภาค) — ตรงกับ member_features
+            </label>
+            <input
+              value={(a.feature_keys || []).join(", ")}
+              onChange={(e) =>
+                updateAddon(i, {
+                  feature_keys: e.target.value
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+              placeholder="cashflow, project_progress"
+              className="w-full mt-0.5 px-2 py-1.5 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm font-mono"
+            />
+          </div>
+        </div>
+      ))}
+
+      {/* trial + promo */}
       <div className="border border-white/10 rounded-xl p-3 space-y-2">
-        <label className="text-[11px] text-slate-500">
-          ข้อความแถบทดลองใช้ (ด้านล่างการ์ดแพ็ก)
-        </label>
+        <label className="text-[11px] text-slate-500">ข้อความแถบทดลองใช้</label>
         <textarea
           value={data.trial_note || ""}
           onChange={(e) =>
