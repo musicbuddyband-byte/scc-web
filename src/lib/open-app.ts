@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 export function getAppBaseUrl() {
   let base =
     process.env.NEXT_PUBLIC_APP_URL ||
-    "https://as-estimate-git-main-iyara-studio.vercel.app";
+    "https://ssc-smart-cost-code-app.vercel.app";
 
   base = base.replace(/\/$/, "");
   base = base.replace(/\/login$/i, "");
