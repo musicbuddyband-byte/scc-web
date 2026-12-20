@@ -13,6 +13,9 @@ import {
   ExternalLink,
   RefreshCw,
   Shield,
+  Megaphone,
+  Bell,
+  Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { openAppWithSession } from "@/lib/open-app";
@@ -28,6 +31,23 @@ type Profile = {
   plan: string | null;
   expiry_date: string | null;
   created_at: string | null;
+};
+
+type MemberAddon = {
+  id: string;
+  addon_id: string;
+  name: string;
+  expires_at: string | null;
+  status: string;
+};
+
+type Noti = {
+  id: string;
+  title: string;
+  body: string;
+  type: string | null;
+  read_at: string | null;
+  created_at: string;
 };
 
 const PLAN_LABEL: Record<string, string> = {
@@ -62,6 +82,8 @@ export default function AccountPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [companyName, setCompanyName] = useState<string | null>(null);
+  const [addons, setAddons] = useState<MemberAddon[]>([]);
+  const [notis, setNotis] = useState<Noti[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -97,7 +119,6 @@ export default function AccountPage() {
         }
       );
 
-      // บริษัทจาก organization_members → organization
       try {
         const { data: membership } = await supabase
           .from("organization_members")
@@ -127,11 +148,39 @@ export default function AccountPage() {
         console.warn("โหลด organization ไม่สำเร็จ:", err);
       }
 
+      const { data: addonRows } = await supabase
+        .from("member_addons")
+        .select("id, addon_id, name, expires_at, status")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+      setAddons((addonRows as MemberAddon[]) || []);
+
+      const { data: notiRows } = await supabase
+        .from("member_notifications")
+        .select("id, title, body, type, read_at, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      setNotis((notiRows as Noti[]) || []);
+
       setLoading(false);
     };
 
-    load();
+    void load();
   }, [router]);
+
+  const markNotiRead = async (id: string) => {
+    const supabase = createClient();
+    await supabase
+      .from("member_notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", id);
+    setNotis((prev) =>
+      prev.map((n) =>
+        n.id === id ? { ...n, read_at: new Date().toISOString() } : n
+      )
+    );
+  };
 
   if (loading) {
     return (
@@ -218,7 +267,100 @@ export default function AccountPage() {
               >
                 ดูแพ็กเกจ
               </Link>
+              <Link
+                href="/announcements"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium transition"
+              >
+                <Megaphone size={16} />
+                บอร์ดประกาศ
+              </Link>
             </div>
+          </div>
+
+          {/* แพ็กเสริม */}
+          <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6 mb-6">
+            <div className="flex items-center gap-2 text-violet-300 text-sm mb-3">
+              <Sparkles size={14} />
+              แพ็กเสริม (วันคงเหลือแยกจากแพ็กหลัก)
+            </div>
+            {addons.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                ยังไม่มีแพ็กเสริม —{" "}
+                <Link href="/pricing" className="text-sky-400 hover:underline">
+                  ดูฟีเจอร์เสริม
+                </Link>
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {addons.map((a) => {
+                  const rem = daysRemaining(a.expires_at);
+                  const exp = rem !== null && rem < 0;
+                  return (
+                    <div
+                      key={a.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0F1A]/60 px-4 py-3"
+                    >
+                      <div>
+                        <div className="font-medium">{a.name}</div>
+                        <div className="text-xs text-slate-500">
+                          {a.addon_id} · {a.status}
+                        </div>
+                      </div>
+                      <div className="text-right text-sm">
+                        {rem === null ? (
+                          <span className="text-slate-400">ไม่กำหนดวัน</span>
+                        ) : exp ? (
+                          <span className="text-red-400">หมดอายุแล้ว</span>
+                        ) : (
+                          <span className="text-emerald-400">{rem} วัน</span>
+                        )}
+                        <div className="text-xs text-slate-500">
+                          {a.expires_at
+                            ? formatDate(a.expires_at)
+                            : "—"}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* กล่องแจ้งเตือน */}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 mb-6">
+            <div className="flex items-center gap-2 text-slate-300 text-sm mb-3">
+              <Bell size={14} />
+              กล่องข้อความ / แจ้งเตือน
+            </div>
+            {notis.length === 0 ? (
+              <p className="text-sm text-slate-500">ยังไม่มีข้อความ</p>
+            ) : (
+              <div className="space-y-2">
+                {notis.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => void markNotiRead(n.id)}
+                    className={`w-full text-left rounded-xl border px-4 py-3 transition ${
+                      n.read_at
+                        ? "border-white/5 bg-transparent opacity-70"
+                        : "border-amber-500/30 bg-amber-500/5"
+                    }`}
+                  >
+                    <div className="flex justify-between gap-2">
+                      <span className="font-medium text-sm">{n.title}</span>
+                      {!n.read_at && (
+                        <span className="text-[10px] text-amber-300">ใหม่</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1 whitespace-pre-wrap">
+                      {n.body}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] divide-y divide-white/5">

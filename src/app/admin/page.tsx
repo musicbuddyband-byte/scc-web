@@ -20,6 +20,7 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import AdminPricing from "@/components/admin/AdminPricing";
 import AdminQuotes from "@/components/admin/AdminQuotes";
 import AdminFeatures from "@/components/admin/AdminFeatures";
+import AdminNotifications from "@/components/admin/AdminNotifications";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -204,6 +205,7 @@ export default async function AdminPage() {
 
         {/* ราคา + ฟีเจอร์ */}
         <section className="grid lg:grid-cols-2 gap-6">
+          <AdminNotifications />
           <AdminPricing />
           <AdminFeatures />
         </section>

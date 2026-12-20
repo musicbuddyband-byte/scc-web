@@ -90,6 +90,10 @@ export default function AdminMembers({
   const [expiresAt, setExpiresAt] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [forceBusy, setForceBusy] = useState(false);
+  const [addonName, setAddonName] = useState("");
+  const [addonId, setAddonId] = useState("");
+  const [addonExpiry, setAddonExpiry] = useState("");
 
   const openEdit = async (m: Member) => {
     setSelected(m);
@@ -175,6 +179,51 @@ export default function AdminMembers({
       )
     );
     setMessage("บันทึกสำเร็จ");
+  };
+
+  /** บังคับออกจากระบบ — เคลียร์ session ฝั่ง profiles */
+  const forceLogout = async () => {
+    if (!selected) return;
+    if (!confirm(`บังคับออกจากระบบ: ${selected.email}?`)) return;
+    setForceBusy(true);
+    setMessage(null);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        active_session_id: `forced_${Date.now()}`,
+        last_seen: null,
+      })
+      .eq("id", selected.id);
+    setForceBusy(false);
+    if (error) setMessage("บังคับออกไม่สำเร็จ: " + error.message);
+    else setMessage("บังคับออกจากระบบแล้ว — เครื่องของสมาชิกจะถูกเตะเมื่อเช็ค session ครั้งถัดไป");
+  };
+
+  const grantAddon = async () => {
+    if (!selected || !addonName.trim() || !addonId.trim()) {
+      setMessage("กรอกชื่อและ ID แพ็กเสริม");
+      return;
+    }
+    setForceBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.from("member_addons").insert({
+      user_id: selected.id,
+      addon_id: addonId.trim(),
+      name: addonName.trim(),
+      expires_at: addonExpiry
+        ? new Date(addonExpiry).toISOString()
+        : null,
+      status: "active",
+    });
+    setForceBusy(false);
+    if (error) setMessage("เพิ่มแพ็กเสริมไม่สำเร็จ: " + error.message);
+    else {
+      setMessage("เพิ่มแพ็กเสริมให้สมาชิกแล้ว");
+      setAddonName("");
+      setAddonId("");
+      setAddonExpiry("");
+    }
   };
 
   return (
@@ -365,6 +414,47 @@ export default function AdminMembers({
                   เว้นว่าง = ไม่มีวันหมดอายุ (เช่น แพ็ก free)
                 </p>
               </div>
+
+              <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 space-y-2">
+                <p className="text-xs font-medium text-violet-300">
+                  แพ็กเสริม (วันหมดอายุแยกจากแพ็กหลัก)
+                </p>
+                <input
+                  value={addonName}
+                  onChange={(e) => setAddonName(e.target.value)}
+                  placeholder="ชื่อ เช่น Cash Flow"
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+                />
+                <input
+                  value={addonId}
+                  onChange={(e) => setAddonId(e.target.value)}
+                  placeholder="ID เช่น cashflow"
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm font-mono"
+                />
+                <input
+                  type="date"
+                  value={addonExpiry}
+                  onChange={(e) => setAddonExpiry(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B0F1A] border border-white/10 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={forceBusy}
+                  onClick={() => void grantAddon()}
+                  className="w-full py-2 rounded-lg border border-violet-500/40 text-violet-200 text-sm hover:bg-violet-500/10"
+                >
+                  เพิ่มแพ็กเสริมให้สมาชิก
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={forceBusy}
+                onClick={() => void forceLogout()}
+                className="w-full py-2.5 rounded-xl border border-red-500/40 text-red-300 text-sm hover:bg-red-500/10"
+              >
+                {forceBusy ? "..." : "บังคับออกจากระบบ"}
+              </button>
 
               {message && (
                 <p

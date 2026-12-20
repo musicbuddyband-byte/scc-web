@@ -10,6 +10,7 @@ import {
   LogOut,
   User,
   ExternalLink,
+  Megaphone,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { openAppWithSession } from "@/lib/open-app";
@@ -25,6 +26,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unreadAnn, setUnreadAnn] = useState(0);
 
   useEffect(() => {
     const supabase = createClient();
@@ -75,6 +77,31 @@ export default function Navbar() {
         sessionStorage.setItem(cacheKey, JSON.stringify(next));
       } catch {
         /* ignore */
+      }
+
+      // จำนวนประกาศที่ยังไม่อ่าน (badge)
+      try {
+        const { data: anns } = await supabase
+          .from("announcements")
+          .select("id")
+          .eq("published", true)
+          .limit(50);
+        const ids = (anns || []).map((a: { id: string }) => a.id);
+        if (ids.length) {
+          const { data: reads } = await supabase
+            .from("announcement_reads")
+            .select("announcement_id")
+            .eq("user_id", authUser.id)
+            .in("announcement_id", ids);
+          const readSet = new Set(
+            (reads || []).map(
+              (r: { announcement_id: string }) => r.announcement_id
+            )
+          );
+          setUnreadAnn(ids.filter((id) => !readSet.has(id)).length);
+        } else setUnreadAnn(0);
+      } catch {
+        setUnreadAnn(0);
       }
     };
 
@@ -169,6 +196,18 @@ export default function Navbar() {
               <div className="w-20 h-8 rounded-lg bg-white/5 animate-pulse" />
             ) : user ? (
               <div className="flex items-center gap-3">
+                <Link
+                  href="/announcements"
+                  className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 border border-white/10 hover:bg-white/5 transition"
+                >
+                  <Megaphone size={14} />
+                  ประกาศ
+                  {unreadAnn > 0 && (
+                    <span className="absolute -right-1 -top-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
+                      {unreadAnn > 9 ? "9+" : unreadAnn}
+                    </span>
+                  )}
+                </Link>
                 {/* เปิดแอป */}
                 <button
                   type="button"
