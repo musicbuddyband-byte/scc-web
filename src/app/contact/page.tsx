@@ -88,7 +88,7 @@ export default function ContactPage() {
             >
               {/* Line OA */}
               <a
-                href="https://line.me/R/ti/p/@yourlineoa"
+                href="https://line.me/R/ti/p/@433mpisq"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block p-6 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-green-500/30 hover:bg-white/[0.05] transition group"
