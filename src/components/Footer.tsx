@@ -25,6 +25,16 @@ export default function Footer() {
             <h4 className="font-medium mb-4 text-sm">เมนู</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
+                <Link href="/#value" className="hover:text-white transition">
+                  ปัญหาที่ช่วยได้
+                </Link>
+              </li>
+              <li>
+                <Link href="/#help-team" className="hover:text-white transition">
+                  ช่วยพนักงานจริง
+                </Link>
+              </li>
+              <li>
                 <Link href="/#features" className="hover:text-white transition">
                   ฟีเจอร์
                 </Link>
@@ -32,6 +42,16 @@ export default function Footer() {
               <li>
                 <Link href="/#roles" className="hover:text-white transition">
                   ตามตำแหน่งงาน
+                </Link>
+              </li>
+              <li>
+                <Link href="/#trust" className="hover:text-white transition">
+                  ความน่าเชื่อถือ
+                </Link>
+              </li>
+              <li>
+                <Link href="/#try" className="hover:text-white transition">
+                  ลองใช้
                 </Link>
               </li>
               <li>

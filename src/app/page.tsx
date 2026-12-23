@@ -29,6 +29,17 @@ import {
   Calculator,
   Briefcase,
   Sparkles,
+  Fingerprint,
+  BadgeCheck,
+  BookOpen,
+  Handshake,
+  TrendingDown,
+  AlertTriangle,
+  Clock,
+  Target,
+  CircleDollarSign,
+  UserCog,
+  Eye,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -726,11 +737,20 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="text-base sm:text-lg text-slate-400 mb-8 max-w-xl leading-relaxed"
+                className="text-base sm:text-lg text-slate-400 mb-6 max-w-xl leading-relaxed"
               >
                 ไม่ใช่แค่ถอด BOQ — แต่คุม{" "}
                 <span className="text-slate-200">เงิน · บัญชี · สโตร์ · คน · งาน · เวลา · ทรัพยากร</span>{" "}
                 ในที่เดียว ใช้จริงหน้าไซต์ สรุปได้ระดับบอร์ดบริษัท
+              </motion.p>
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.12 }}
+                className="text-sm text-slate-500 mb-8 max-w-xl leading-relaxed"
+              >
+                ลดของเกิน · เห็นเงินก่อนขาด · ค่าแรงชัด · งวดเบิกได้ตามงาน — 
+                <span className="text-sky-300/90"> คุ้มกว่าความผิดพลาดครั้งเดียว</span>
               </motion.p>
 
               <motion.div
@@ -751,6 +771,12 @@ export default function HomePage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-5 py-3 text-sm font-medium text-slate-200 transition"
                 >
                   ดูตามตำแหน่งงาน
+                </Link>
+                <Link
+                  href="/#try"
+                  className="inline-flex items-center gap-2 rounded-xl border border-violet-500/40 bg-violet-500/10 hover:bg-violet-500/20 px-5 py-3 text-sm font-medium text-violet-200 transition"
+                >
+                  ลองใช้ฟรี
                 </Link>
                 <Link
                   href="/pricing"
@@ -812,6 +838,199 @@ export default function HomePage() {
       </section>
 
       {/* ตำแหน่งงาน × เครื่องมือ — บล็อกหลักตามที่ขอ */}
+
+      {/* ปัญหาที่ระบบช่วย */}
+      <section id="value" className="py-16 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <p className="text-xs font-medium text-amber-400 tracking-widest uppercase mb-2">ไม่ใช่แค่ฟีเจอร์ — แต่ลดความเสี่ยง</p>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">สิ่งที่ทีมก่อสร้างเจ็บอยู่ทุกวัน</h2>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              ลูกค้าไม่ได้ซื้อ “จำนวนเมนู” — ซื้อปัญหาที่หายไปและเงินที่รั่วช้าลง
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
+            {[
+              {
+                icon: Package,
+                pain: "สั่งของเกิน / เหลือทิ้ง",
+                gain: "คุมสั่งเทียบ BOQ ก่อนเงินรั่ว — เห็นสั่ง · ใช้ · เหลือ ในที่เดียว",
+              },
+              {
+                icon: CircleDollarSign,
+                pain: "เงินขาดกลางงวด",
+                gain: "แผนรับ–จ่าย 7–14 วัน + เตือนสภาพคล่อง ก่อนเงินไม่พอจริง",
+              },
+              {
+                icon: Clock,
+                pain: "ลงเวลาโกง / ค่าแรงมั่ว",
+                gain: "เข้างานจริง หลายไซต์ หารค่าแรงชัด ส่งบัญชีได้",
+              },
+              {
+                icon: Target,
+                pain: "เบิกงวดช้า งานไม่ชัด",
+                gain: "งวดผูก % งาน — รู้ว่างวดไหนพร้อมเบิกเมื่อไหร่",
+              },
+              {
+                icon: Wrench,
+                pain: "ของ–เครื่องมือหาย ยืมไม่คืน",
+                gain: "บอร์ดกลาง + เส้นทางย้าย A→B มีสถานะยืนยันสองฝั่ง",
+              },
+              {
+                icon: BarChart3,
+                pain: "ประชุมบอร์ดไม่มีตัวเลข",
+                gain: "ภาพรวมบริษัท คืบหน้า กำไร–ขาดทุน วัสดุเหลือ พิมพ์ PDF",
+              },
+            ].map((x) => (
+              <div
+                key={x.pain}
+                className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 hover:border-amber-500/30 transition"
+              >
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center shrink-0">
+                    <x.icon className="h-5 w-5 text-amber-300" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 mb-0.5">ปัญหา</p>
+                    <h3 className="text-sm font-semibold text-white leading-snug">{x.pain}</h3>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed border-t border-white/5 pt-3">
+                  <span className="text-emerald-400/90 font-medium">SCC ช่วย: </span>
+                  {x.gain}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-5 py-4 sm:px-8 sm:py-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <TrendingDown className="h-8 w-8 text-emerald-400 shrink-0" />
+            <div className="flex-1">
+              <p className="text-sm sm:text-base font-medium text-white leading-relaxed">
+                ถ้าวัสดุเหลือทิ้งหรือสั่งพลาดเพียงไม่กี่หมื่นต่อเดือน — ค่าใช้ระบบทั้งปีมักถูกกว่าความผิดพลาดครั้งเดียว
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                โฟกัสที่เงินที่รั่วและเวลาที่เสีย ไม่ใช่แค่ “ราคาต่อเดือน”
+              </p>
+            </div>
+            <Link
+              href="/#try"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shrink-0 transition"
+            >
+              ลองกับไซต์คุณ
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+
+      {/* ช่วยพนักงานได้จริง */}
+      <section id="help-team" className="py-16 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-10">
+            <p className="text-xs font-medium text-sky-400 tracking-widest uppercase mb-2">บริษัทใหญ่ไม่เกี่ยงราคา — เกี่ยงว่าช่วยทีมได้จริงไหม</p>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">งัดปัญหาที่พนักงานเจอทุกวัน</h2>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              อย่าตัดสินจากราคาต่อเดือนอย่างเดียว — ลองกับโปรเจกต์จริง แล้วเทียบกับของเกิน งานล่าช้า
+              และเวลาที่ทีมเสียไปทุกสัปดาห์ <span className="text-slate-300">SCC ถูกออกแบบให้เป็นตัวช่วยของคนทำงาน ไม่ใช่แค่แดชบอร์ดสวย ๆ</span>
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4 mb-8">
+            {[
+              {
+                role: "วิศวกร / สถาปนิก",
+                icon: HardHat,
+                accent: "border-sky-500/30 bg-sky-500/[0.06]",
+                tag: "text-sky-300",
+                problem: "1 วันดูหน้างานไม่ทันทุกไซต์",
+                help: "SCC ให้คุณมองทุกงานพร้อมกันได้ แม้ไม่ได้ยืนหน้างานเอง — คืบหน้า ขั้นงาน ตรวจรับ และงวด เปิดจากที่เดียว",
+              },
+              {
+                role: "โฟร์แมน",
+                icon: ClipboardList,
+                accent: "border-amber-500/30 bg-amber-500/[0.06]",
+                tag: "text-amber-300",
+                problem: "ภาระหนัก ทำงานพลาด ไม่มีตัวช่วยเตือน",
+                help: "แผนงานเป็นขั้น · To-do · แจ้งปัญหา · แนบรูป — ระบบช่วยจำและตามสถานะ ลดการพลาดจากงานล้นมือ",
+              },
+              {
+                role: "หัวหน้างาน",
+                icon: UserCog,
+                accent: "border-orange-500/30 bg-orange-500/[0.06]",
+                tag: "text-orange-300",
+                problem: "ลืมสั่งของ นับของทุกวันเหนื่อย",
+                help: "วางแผนสั่งของล่วงหน้า รู้จำนวนคงเหลือจากที่บันทึกใช้ — ไม่ต้องนับคลังทุกเย็น แค่บันทึกการเบิกใช้",
+              },
+              {
+                role: "คนงาน / ทีมไซต์",
+                icon: Wrench,
+                accent: "border-rose-500/30 bg-rose-500/[0.06]",
+                tag: "text-rose-300",
+                problem: "ทำของหาย เสียเงินเป็นหมื่น เพราะลืมว่าของอยู่ไหน",
+                help: "บอร์ดเครื่องมือกลาง เห็นชิ้นล่าสุดอยู่ที่ใคร ไซต์ไหน ยืม–คืน–ย้าย มีเส้นทาง ตามเจอง่าย ลดของหาย",
+              },
+              {
+                role: "บัญชี / ธุรการ",
+                icon: Calculator,
+                accent: "border-violet-500/30 bg-violet-500/[0.06]",
+                tag: "text-violet-300",
+                problem: "สิ้นเดือนเหนื่อย รวมเงินเดือน รับ–จ่าย สรุปโปรเจกต์ บิลสั่งของ",
+                help: "โฟร์แมนสั่งของและบันทึก → เข้ารายจ่าย · พนักงานลงเวลา → คิดค่าแรงส่งบัญชี — คุณตรวจ สั่งจ่าย พิมพ์ PDF ไม่ต้องรวบรวมเองทั้งกอง",
+              },
+              {
+                role: "เจ้าของกิจการ",
+                icon: Smartphone,
+                accent: "border-emerald-500/30 bg-emerald-500/[0.06]",
+                tag: "text-emerald-300",
+                problem: "อยากรู้หน้างานทุกที่ ไม่อยากโทรไล่ / วิ่งไซต์ทั้งวัน",
+                help: "เปิดมือถือเห็นการเคลื่อนไหวทั้งระบบ — งาน คน ของ เงิน เอกสาร — เหมือนได้ไปหน้างาน โดยไม่ต้องเดินทางทุกครั้ง",
+              },
+            ].map((x) => (
+              <div
+                key={x.role}
+                className={`rounded-2xl border ${x.accent} p-5 sm:p-6`}
+              >
+                <div className="flex items-center gap-2 mb-3">
+                  <x.icon className={`h-5 w-5 ${x.tag}`} />
+                  <span className={`text-sm font-semibold ${x.tag}`}>{x.role}</span>
+                </div>
+                <p className="text-xs text-slate-500 mb-1">ภาระที่เจอ</p>
+                <p className="text-sm font-medium text-white mb-3 leading-snug">{x.problem}</p>
+                <p className="text-xs text-slate-400 leading-relaxed border-t border-white/10 pt-3">
+                  <span className="text-emerald-400 font-medium">SCC เป็นตัวช่วย: </span>
+                  {x.help}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5 sm:px-8 text-center">
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl mx-auto">
+              องค์กรที่จริงจังไม่ได้ถามแค่ว่า <span className="text-white">“เดือนละเท่าไหร่”</span> —
+              แต่ถามว่า <span className="text-sky-300">“ทีมฉันเบากว่าเดิมไหม เห็นของและเงินชัดขึ้นไหม”</span>
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/#try"
+                className="inline-flex items-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-500 px-5 py-2.5 text-sm font-semibold transition"
+              >
+                ลองใช้กับทีมจริง
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/#roles"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm text-slate-300 hover:bg-white/5 transition"
+              >
+                ดูเครื่องมือตามตำแหน่ง
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="roles" className="py-20 border-t border-white/5 relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-1/4 w-96 h-96 bg-violet-600/10 rounded-full blur-[100px]" />
@@ -1037,6 +1256,119 @@ export default function HomePage() {
       </section>
 
       {/* Steps */}
+
+      {/* ความเชื่อมั่น */}
+      <section id="trust" className="py-16 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl border border-sky-500/20 bg-gradient-to-br from-sky-500/[0.07] via-transparent to-violet-500/[0.06] p-6 sm:p-10 relative overflow-hidden">
+            <div className="absolute -top-20 -right-20 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="relative grid lg:grid-cols-[1.2fr_0.8fr] gap-8 items-center">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-sky-500/30 bg-sky-500/10 text-xs text-sky-200 mb-4">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  ความน่าเชื่อถือของระบบ
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3 leading-snug">
+                  ออกแบบจากงานก่อสร้างจริง
+                  <span className="block text-sky-300/90 text-xl sm:text-2xl font-semibold mt-1">
+                    ไม่ใช่แค่ “ข้อมูลตัวอย่างที่ AI สร้างขึ้น”
+                  </span>
+                </h2>
+                <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-5 max-w-2xl">
+                  Smart Cost Code เกิดจากการวิเคราะห์กระบวนการจริงของทีมก่อสร้าง —
+                  ถอดปริมาณ · คุมไซต์ · สโตร์ · คน · เงิน · เอกสาร — แล้วแปลงเป็นโค้ดและ workflow
+                  ที่ใช้ได้บนหน้างาน ไม่ได้เรียงฟีเจอร์จากข้อความสุ่มของโมเดล
+                </p>
+                <ul className="space-y-2.5 mb-6">
+                  {[
+                    "Logic วิศวกรรมและบัญชีตามการใช้งานจริง (งวด · BOQ · รับ–จ่าย · สต็อก)",
+                    "โฟลว์หน้างานครบวงจร: สั่งของ → รับของ → เบิกใช้ → เทียบต้นทุน",
+                    "สิทธิ์องค์กรหลายบทบาท — แยกบริษัท แยกโปรเจกต์ ชัดเจน",
+                    "รายงานและเอกสารที่ใช้ประชุมบอร์ดได้ ไม่ใช่แค่เดโมสวย",
+                  ].map((t) => (
+                    <li key={t} className="flex items-start gap-2 text-sm text-slate-300">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
+                  เราใช้เครื่องมือช่วยพัฒนาเพื่อความเร็ว — แต่มาตรฐานระบบ โครงสร้างข้อมูล
+                  และกฎธุรกิจมาจากการคิดวิเคราะห์งานก่อสร้าง ไม่ใช่การ “เจนเนื้อหาปลอม” มาเป็นหัวใจผลิตภัณฑ์
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {[
+                  { icon: Fingerprint, t: "จากผู้ใช้จริง", d: "ปัญหาหน้าไซต์ บัญชี และ BOQ ที่เจอซ้ำ ถูกออกแบบเป็นฟีเจอร์" },
+                  { icon: BookOpen, t: "มาตรฐานองค์กร", d: "คลังวัสดุ · ต้นทุน STD · งวดงาน · เอกสารส่งมอบ ในระบบเดียว" },
+                  { icon: Handshake, t: "โปร่งใสตรวจสอบได้", d: "เส้นทางของ · เงิน · งาน มีประวัติและสถานะ ย้อนหลังได้" },
+                ].map((x) => (
+                  <div key={x.t} className="flex gap-3 rounded-2xl border border-white/10 bg-[#0B0F1A]/70 p-4">
+                    <div className="h-10 w-10 rounded-xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center shrink-0">
+                      <x.icon className="h-5 w-5 text-sky-300" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-white">{x.t}</p>
+                      <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{x.d}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* เชิญลองใช้ */}
+      <section id="try" className="py-14 border-t border-white/5">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl border border-violet-500/30 bg-gradient-to-r from-violet-600/20 via-sky-600/15 to-fuchsia-600/20 p-8 sm:p-10 text-center relative overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.12),_transparent_60%)] pointer-events-none" />
+            <div className="relative">
+              <p className="text-xs font-medium tracking-widest uppercase text-violet-300 mb-3">เริ่มต้นง่าย</p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">
+                ลองใช้กับองค์กรของคุณวันนี้
+              </h2>
+              <p className="text-slate-300 text-sm sm:text-base mb-6 max-w-xl mx-auto leading-relaxed">
+                สร้างบริษัท เชิญทีม เปิดโปรเจกต์จริง — ลองสั่งของ เข้างาน ดูรายงานและ cash flow ใน workflow จริง
+                ไม่ต้องติดตั้งเซิร์ฟเวอร์ ใช้บนเบราว์เซอร์ได้ทั้ง PC และมือถือ
+              </p>
+              <p className="text-xs text-violet-200/80 mb-6 max-w-lg mx-auto">
+                แนะนำให้ลอง 1 โปรเจกต์จริงสัก 14 วัน: BOQ ย่อ · สั่งของ 1 รอบ · เข้างาน 2–3 วัน · เปิดรายงานวัน — แล้วตัดสินจากของหน้างานตัวเอง
+              </p>
+              <div className="flex flex-wrap justify-center gap-3 mb-5">
+                <Link
+                  href="/register"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 hover:bg-sky-50 px-6 py-3.5 text-sm font-bold shadow-lg shadow-sky-900/30 transition"
+                >
+                  สมัครองค์กร · เริ่มทดลอง
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 px-6 py-3.5 text-sm font-medium text-white transition"
+                >
+                  ดูแพ็กเกจและราคา
+                </Link>
+              </div>
+              <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> ไม่ต้องบัตรตอนสมัครองค์กร*
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> แยกบริษัท · สิทธิ์ตามบทบาท
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> ใช้ได้ทันทีหลังสมัคร
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-600 mt-3">*รายละเอียดแพ็กเกจและเงื่อนไขตามหน้า pricing</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="how-it-works" className="py-16 border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl font-bold text-center mb-10">เริ่มใช้ใน 4 ขั้น</h2>
@@ -1056,11 +1388,14 @@ export default function HomePage() {
       <section className="py-20 border-t border-white/5">
         <div className="max-w-3xl mx-auto px-4 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold mb-4">
-            พร้อมยกระดับมาตรฐานบริษัทคุณ?
+            พร้อมลดความเสี่ยงหน้าไซต์และบัญชี?
           </h2>
-          <p className="text-slate-400 mb-8 text-sm sm:text-base">
+          <p className="text-slate-400 mb-3 text-sm sm:text-base max-w-xl mx-auto">
             Smart Cost Code — ระบบมาตรฐานบริหารงานก่อสร้างอัจฉริยะ
             สำหรับทีมที่จริงจังกับต้นทุน หน้างาน และบัญชี
+          </p>
+          <p className="text-slate-500 mb-8 text-xs sm:text-sm max-w-lg mx-auto">
+            อย่าตัดสินจากราคาต่อเดือนอย่างเดียว — ลองกับโปรเจกต์จริง แล้วเทียบกับของเกิน งานล่าช้า และเวลาที่ทีมเสียไปทุกสัปดาห์
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link
