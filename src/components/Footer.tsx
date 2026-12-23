@@ -83,7 +83,7 @@ export default function Footer() {
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <a
-                  href="https://line.me/R/ti/p/@yourlineoa"
+                  href="https://line.me/R/ti/p/@433mpisq"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition"
@@ -93,7 +93,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="mailto:support@smartcostcode.com"
+                  href="mailto:smartcost9@gmail.com"
                   className="hover:text-white transition"
                 >
                   อีเมลสนับสนุน

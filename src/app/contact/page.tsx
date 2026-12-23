@@ -122,10 +122,10 @@ export default function ContactPage() {
                       สำหรับเรื่องทั่วไปหรือเอกสาร
                     </p>
                     <a
-                      href="mailto:support@smartcostcode.com"
+                      href="mailto:smartcost9@gmail.com"
                       className="text-sm text-blue-400 hover:underline"
                     >
-                      support@smartcostcode.com
+                      smartcost9@gmail.com
                     </a>
                   </div>
                 </div>

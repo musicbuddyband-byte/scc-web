@@ -10,6 +10,7 @@ type Bank = {
   account_number?: string;
   account_name?: string;
   note?: string;
+  qr_url?: string;
 };
 
 type Plan = { id: string; name: string; price: number };
@@ -157,7 +158,7 @@ export default function RenewPage() {
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-white">ต่ออายุการใช้งาน</h1>
           <p className="text-slate-400 mt-2 text-sm">
-            ต้องแนบสลิปโอนเงินจริง แอดมินตรวจแล้วจึงต่ออายุ
+            สแกน QR หรือโอนเข้าบัญชี — ต้องแนบสลิปจริง แอดมินตรวจแล้วจึงต่ออายุ
           </p>
         </div>
 
@@ -191,15 +192,37 @@ export default function RenewPage() {
             </select>
           </div>
 
-          <div className="rounded-xl border border-dashed border-white/20 p-4 text-sm text-slate-400 space-y-1">
-            <p className="text-slate-300 font-medium">โอนเงินเข้าบัญชี</p>
-            <p>ธนาคาร: {bank?.bank || "—"}</p>
-            <p>เลขบัญชี: {bank?.account_number || "—"}</p>
-            <p>ชื่อบัญชี: {bank?.account_name || "—"}</p>
-            {bank?.note && <p className="text-xs">{bank.note}</p>}
-            <p className="text-xs text-slate-500 pt-1">
-              แก้บัญชีได้ที่ Admin → ตั้งค่าบัญชีธนาคาร
-            </p>
+          {/* QR + บัญชี */}
+          <div className="rounded-xl border border-white/15 bg-[#0B0F1A]/60 p-4 space-y-4">
+            <p className="text-slate-200 font-medium text-sm">ช่องทางชำระเงิน</p>
+
+            {bank?.qr_url ? (
+              <div className="flex flex-col items-center gap-2 py-2">
+                <p className="text-xs text-violet-300">สแกน QR เพื่อโอน</p>
+                <img
+                  src={bank.qr_url}
+                  alt="QR ชำระเงิน"
+                  className="h-48 w-48 object-contain rounded-xl border border-white/10 bg-white p-3"
+                />
+                <p className="text-[11px] text-slate-500 text-center">
+                  โอนตามยอดแพ็กเกจด้านบน แล้วแนบสลิปด้านล่าง
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">
+                ยังไม่มี QR — ใช้โอนเข้าบัญชีด้านล่าง (แอดมินอัปโหลด QR ได้ที่ตั้งค่า)
+              </p>
+            )}
+
+            <div className="border-t border-white/10 pt-3 text-sm text-slate-400 space-y-1">
+              <p className="text-slate-300 font-medium text-xs uppercase tracking-wide">
+                หรือโอนเข้าบัญชี
+              </p>
+              <p>ธนาคาร: {bank?.bank || "—"}</p>
+              <p>เลขบัญชี: {bank?.account_number || "—"}</p>
+              <p>ชื่อบัญชี: {bank?.account_name || "—"}</p>
+              {bank?.note && <p className="text-xs text-slate-500">{bank.note}</p>}
+            </div>
           </div>
 
           <div>
@@ -222,7 +245,7 @@ export default function RenewPage() {
             )}
             {!slipFile && (
               <p className="text-xs text-amber-400/90 mt-1">
-                ยังไม่มีไฟล์ — ส่งคำขอไม่ได้จนกว่าจะแนบสลิป
+                ยังไม่มีไฟล์ — ส่งคำขอไม่ได้จนกว่าจะแนบสลิป (แม้สแกน QR แล้ว)
               </p>
             )}
           </div>
@@ -234,7 +257,7 @@ export default function RenewPage() {
               onChange={(e) => setNote(e.target.value)}
               rows={3}
               className={inputCls}
-              placeholder="เช่น โอนเมื่อเวลา ..."
+              placeholder="เช่น โอนเมื่อเวลา ... / สแกน QR PromptPay"
             />
           </div>
 
