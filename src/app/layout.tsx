@@ -4,9 +4,17 @@ import LastSeenTracker from "@/components/LastSeenTracker";
 import VisitorTracker from "@/components/VisitorTracker";
 
 export const metadata: Metadata = {
-  title: "Smart Cost Code | ระบบประมาณราคา BOQ อัจฉริยะ",
+  title: "Smart Cost Code | ระบบมาตรฐาน | บริหารงานก่อสร้างอัจฉริยะ",
   description:
-    "ระบบประมาณราคา BOQ สำหรับงานก่อสร้าง ใช้งานได้ทั้ง PC และ Android",
+    "มาตรฐานการจัดการงานก่อสร้างระดับองค์กร — ประมาณราคา BOQ คุมไซต์ สโตร์ คน เงิน Cash Flow รายงานวันและภาพรวมบริษัท ใช้งานได้ทั้ง PC และมือถือ",
+  keywords: [
+    "Smart Cost Code",
+    "BOQ",
+    "ประมาณราคาก่อสร้าง",
+    "คุมไซต์",
+    "ระบบก่อสร้าง",
+    "Cash Flow ก่อสร้าง",
+  ],
 };
 
 export default function RootLayout({

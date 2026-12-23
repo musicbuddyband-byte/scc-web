@@ -141,13 +141,14 @@ export default function PricingPage() {
         <div className="max-w-5xl mx-auto text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-slate-300 mb-4">
             <Sparkles size={12} className="text-amber-300" />
-            เลือกแผนที่เหมาะกับไซต์งานของคุณ
+            Smart Cost Code · มาตรฐานองค์กรก่อสร้าง
           </div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
             แพ็กเกจและราคา
           </h1>
-          <p className="text-slate-400 mt-3 max-w-xl mx-auto text-sm md:text-base">
-            เช่ารายเดือนหรือรายปี · เพิ่มที่นั่งสมาชิกได้เมื่อทีมขยาย
+          <p className="text-slate-400 mt-3 max-w-2xl mx-auto text-sm md:text-base">
+            เลือกแผนตามขนาดทีม — ได้ทั้งประมาณราคา คุมไซต์ เงิน คน และรายงานภาพรวมบริษัท
+            · เช่ารายเดือนหรือรายปี · เพิ่มที่นั่งได้เมื่อทีมขยาย
           </p>
 
           {promo?.enabled && promo.label && (

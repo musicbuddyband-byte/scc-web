@@ -14,8 +14,9 @@ export default function Footer() {
               <span className="font-semibold text-lg">Smart Cost Code</span>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
-              ระบบประมาณราคา BOQ อัจฉริยะ สำหรับงานก่อสร้าง
-              ใช้งานได้ทั้ง PC และ Android ช่วยถอดปริมาณและสรุปราคาได้อย่างรวดเร็ว
+              Smart Cost Code — ระบบมาตรฐานบริหารงานก่อสร้างอัจฉริยะ
+              ครบทั้งประมาณราคา BOQ คุมไซต์ สโตร์ คน เงิน Cash Flow และรายงานองค์กร
+              ใช้งานได้ทั้ง PC และมือถือ
             </p>
           </div>
 
@@ -26,6 +27,11 @@ export default function Footer() {
               <li>
                 <Link href="/#features" className="hover:text-white transition">
                   ฟีเจอร์
+                </Link>
+              </li>
+              <li>
+                <Link href="/#roles" className="hover:text-white transition">
+                  ตามตำแหน่งงาน
                 </Link>
               </li>
               <li>
