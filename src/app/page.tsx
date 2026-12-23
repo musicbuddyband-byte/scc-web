@@ -43,37 +43,38 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import AnnouncementBoard from "@/components/AnnouncementBoard";
 
 const pillars = [
   {
     icon: FileSpreadsheet,
     title: "ประมาณราคา & BOQ",
-    desc: "ถอดปริมาณงาน ครบทุกหมวด ราคาเคลื่อนไหวเรียลทาร์ม — เชื่อมโยงข้อมูลกับทุกตำแหน่งงานบริหาร — เปรียบเทียบงานจริง VS BOQ ขณะก่อสร้าง — รู้กำไร · ขาดทุนทันที !! ไม่ต้องรอปิดโครงการ",
+    desc: "ถอดปริมาณโครงสร้าง หลังคา สถาปัตย์ ไฟฟ้า สุขาภิบาล — ส่งเข้า BOQ และล็อคราคาได้",
   },
   {
     icon: ClipboardList,
     title: "คุมงานหน้าไซต์",
-    desc: "แผนงานเป็นขั้น · วางแผนการจัดซื้อ · ผลข้อมูลอัพเดทตลอดเวลา · ไม่ต้องไปหน้างานก็เห็นความเคลื่อนไหว · แผนงานประจำวัน · รายงานต่อวัน ไม่ต้องพิมพ์ให้เหนื่อย แค่สั่ง พิมพ์ ก็ได้รายราย · รายงานเหตุการณ์หน้างาน เห็นข้อมูลทันที · แก้ไขได้ทันเวลา",
+    desc: "แผนงานเป็นขั้น · ตรวจงาน · To-do · รายงานวัน · งานเพิ่มเติม/เหตุการณ์",
   },
   {
     icon: Package,
     title: "สโตร์วัสดุ & เครื่องมือ",
-    desc: "สั่งซื้อ จอง ยืม คืน โยกย้าย เบิกใช้ — สมุดเข้า–ออก คงเหลือ เทียบ BOQ  · รู้ทุกอย่างก่อนที่จะสาย",
+    desc: "สั่งซื้อ จอง ยืม คืน โยกย้าย เบิกใช้ — สมุดเข้า–ออก คงเหลือ เทียบ BOQ",
   },
   {
     icon: Users,
     title: "คน & เวลา",
-    desc: "เข้างานหลายไซต์ · ผูกงาน · ค่าแรง · ลา · ส่งบัญชีองค์กร · ไม่ต้องรอสิ้นเดือนค่อยรวบรวมบัตรตอกเวลา",
+    desc: "เข้างานหลายไซต์ · ผูกงาน · ค่าแรง · ลา · ส่งบัญชีองค์กร",
   },
   {
     icon: Wallet,
     title: "เงิน & Cash Flow",
-    desc: "เช็ค รายรับ–รายจ่าย วางแผนรับ / จ่าย งวดงาน จัดสรร งบประมาณเทียบ BOQ · รู้กล่วงหน้าก่อนเงินขาด · เตือนก่อน 7 วัน · ไม่ต้องรอสิ้นเดือนค่อยปิดบัญชี",
+    desc: "รายรับ–รายจ่าย วางแผนรับ/จ่าย งวดงาน จัดสรร งบประมาณเทียบ BOQ",
   },
   {
     icon: BarChart3,
     title: "ภาพรวมองค์กร",
-    desc: "ทุกโปรเจกต์ในบริษัท ดูผลประกอบการได้พร้อมกัน · ผลงานบุคคล · เหตุการณ์ · เครื่องมือกลาง · พิมพ์รายงาน · นัดประชุมบอร์ด แค่เปิดซอฟแวร์ ก็เห็นรายงาน ไม่ต้องจัดเตรียมเอกสาร",
+    desc: "ทุกโปรเจกต์ในบริษัท · ผลงานบุคคล · เหตุการณ์ · เครื่องมือกลาง · พิมพ์รายงาน",
   },
 ];
 
@@ -700,6 +701,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#0B0F1A] text-white overflow-x-hidden">
       <Navbar />
+      <AnnouncementBoard />
 
       {/* Hero */}
       <section className="relative pt-28 pb-20 overflow-hidden">
@@ -739,11 +741,9 @@ export default function HomePage() {
                 transition={{ delay: 0.1 }}
                 className="text-base sm:text-lg text-slate-400 mb-6 max-w-xl leading-relaxed"
               >
-                นี่ไม่ใช่ ซอฟแวร์ แต่เป็น ยา "รักษา" องค์กรของคุณ
-                {" "}
-                <span className="text-slate-200"> 
-                รักษา · เงิน · บัญชี · สโตร์ · ผลประโยชน์ · คุณภาพงาน · เวลา · ทรัพยากร</span>{" "}
-                บริษัท ก่อสร้าง ไม่กลัว ขาดทุน!! ถ้ารู้ก่อน รับมือได้ก่อน ขาดทุน!! คงเป็นแค่ ความฝัน
+                ไม่ใช่แค่ถอด BOQ — แต่คุม{" "}
+                <span className="text-slate-200">เงิน · บัญชี · สโตร์ · คน · งาน · เวลา · ทรัพยากร</span>{" "}
+                ในที่เดียว ใช้จริงหน้าไซต์ สรุปได้ระดับบอร์ดบริษัท
               </motion.p>
               <motion.p
                 initial={{ opacity: 0, y: 16 }}
@@ -751,8 +751,8 @@ export default function HomePage() {
                 transition={{ delay: 0.12 }}
                 className="text-sm text-slate-500 mb-8 max-w-xl leading-relaxed"
               >
-                ลดของเกิน · เห็นเงินก่อนขาด · ค่าแรงชัด · งวดเบิกได้ทันเวลา — 
-                <span className="text-sky-300/90"> คุ้มกว่าความผิดพลาด แค่!! ครั้งเดียว</span>
+                ลดของเกิน · เห็นเงินก่อนขาด · ค่าแรงชัด · งวดเบิกได้ตามงาน — 
+                <span className="text-sky-300/90"> คุ้มกว่าความผิดพลาดครั้งเดียว</span>
               </motion.p>
 
               <motion.div
@@ -772,7 +772,7 @@ export default function HomePage() {
                   href="#roles"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-5 py-3 text-sm font-medium text-slate-200 transition"
                 >
-                  มีผลต่ออาชีพ ?
+                  ดูตามตำแหน่งงาน
                 </Link>
                 <Link
                   href="/#try"
@@ -817,9 +817,9 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <p className="text-xs font-medium text-sky-400 tracking-widest uppercase mb-2">ครอบคลุมทั้งองค์กร</p>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-3">หนึ่งระบบ · ครบทุกตำแหน่ง พนักงาน บริษัท</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">หนึ่งระบบ · ครบสายงานก่อสร้าง</h2>
             <p className="text-slate-400 text-sm leading-relaxed">
-              จากประมาณราคา · ส่งมอบบ้าน · ดูแลหลังการสร้าง — ข้อมูลรวมเป็น หนึ่ง · ไม่ต้อง ค้นหา เสียเวลา
+              จากประมาณราคาถึงส่งมอบและเซอร์วิส — ข้อมูลไม่แตกไฟล์ ไม่พึ่งแชทอย่างเดียว
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -882,7 +882,7 @@ export default function HomePage() {
               {
                 icon: BarChart3,
                 pain: "ประชุมบอร์ดไม่มีตัวเลข",
-                gain: "ภาพรวมบริษัท คืบหน้า กำไร–ขาดทุน วัสดุเหลือ แค่เปิดซอฟแวร์ ก็เห็น",
+                gain: "ภาพรวมบริษัท คืบหน้า กำไร–ขาดทุน วัสดุเหลือ พิมพ์ PDF",
               },
             ].map((x) => (
               <div
