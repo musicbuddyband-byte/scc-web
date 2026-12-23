@@ -6,26 +6,44 @@ import { createClient } from "@/lib/supabase/client";
 type CatalogItem = { key: string; label: string };
 
 const STARTER: CatalogItem[] = [
+  // ── โปรเจกต์ / ประมาณราคา ──
   { key: "project_create", label: "สร้างโปรเจกต์" },
-  { key: "material_csv_import", label: "นำเข้า CSV คลังวัสดุ" },
-  { key: "material_excel_template", label: "ดาวน์โหลดแม่แบบ Excel" },
-  { key: "material_csv_template", label: "แม่แบบ CSV" },
-  { key: "material_from_central", label: "นำเข้าจากคลังกลาง" },
-  { key: "material_add_item", label: "เพิ่มรายการวัสดุใหม่" },
-  { key: "boq_export_excel", label: "Export Excel (BOQ รวม)" },
-  { key: "boq_export_pdf", label: "ปริ้น PDF (BOQ รวม)" },
   { key: "calc_structure", label: "งานโครงสร้าง" },
   { key: "calc_roof", label: "หลังคา" },
   { key: "calc_architecture", label: "งานสถาปัตยกรรม" },
   { key: "calc_sanitary", label: "งานสุขาภิบาล" },
   { key: "calc_electrical", label: "งานไฟฟ้า" },
-  { key: "cashflow", label: "Cash Flow & งวดงาน" },
-  { key: "project_progress", label: "ความคืบหน้าโปรเจกต์" },
+  { key: "boq_export_excel", label: "Export Excel (BOQ รวม)" },
+  { key: "boq_export_pdf", label: "ปริ้น PDF (BOQ รวม)" },
+  { key: "boq_price_lock", label: "ล็อค / อัปเดตราคา BOQ" },
+
+  // ── คุมไซต์ · การเงิน · เอกสาร (โปรเจกต์) ──
+  { key: "site_ops", label: "ควบคุมหน้างาน (Site Ops)" },
+  { key: "site_progress", label: "ความคืบหน้า / งานหน้างาน" },
+  { key: "site_finance", label: "งานการเงินโครงการ" },
+  { key: "project_docs", label: "เอกสารโครงการ (ตรวจรับ · สเปค · เซอร์วิส · แบบ)" },
+
+  // ── องค์กร ──
+  { key: "org_master", label: "คลังวัสดุบริษัท" },
+  { key: "org_master_std", label: "ออกแบบต้นทุนบริษัท (มาตรฐาน)" },
+  { key: "org_overview", label: "ภาพรวมบริษัท" },
+  { key: "org_payroll", label: "การเงิน · ค่าแรง (นักบัญชี)" },
+  { key: "org_people", label: "จัดการสมาชิกบริษัท" },
+
+  // ── ทีม / เข้างาน ──
+  { key: "attendance", label: "เข้างานวันนี้" },
+  { key: "my_tasks", label: "งานของฉัน" },
+  { key: "labor_worklog", label: "แรงงาน & Work log" },
+
+  // ── คลังวัสดุ (รายละเอียด) ──
+  { key: "material_csv_import", label: "นำเข้า CSV คลังวัสดุ" },
+  { key: "material_excel_template", label: "ดาวน์โหลดแม่แบบ Excel" },
+  { key: "material_csv_template", label: "แม่แบบ CSV" },
+  { key: "material_from_central", label: "นำเข้าจากคลังกลาง" },
+  { key: "material_add_item", label: "เพิ่มรายการวัสดุใหม่" },
+  { key: "material_costing", label: "คำนวณต้นทุนวัสดุ" },
   { key: "material_issue", label: "ควบคุมเบิกจ่ายวัสดุ" },
   { key: "tool_stock", label: "สต็อกเครื่องมือ · ไซต์" },
-  { key: "labor_worklog", label: "แรงงาน & Work log" },
-  { key: "docs_contract", label: "เอกสาร · สัญญา · รูป" },
-  { key: "material_costing", label: "คำนวณต้นทุนวัสดุ" },
 ];
 
 type Profile = { id: string; email: string | null; full_name: string | null };
