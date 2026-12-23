@@ -13,6 +13,7 @@ const STARTER: CatalogItem[] = [
   { key: "calc_architecture", label: "งานสถาปัตยกรรม" },
   { key: "calc_sanitary", label: "งานสุขาภิบาล" },
   { key: "calc_electrical", label: "งานไฟฟ้า" },
+  { key: "boq_view", label: "ดู BOQ รวม" },
   { key: "boq_export_excel", label: "Export Excel (BOQ รวม)" },
   { key: "boq_export_pdf", label: "ปริ้น PDF (BOQ รวม)" },
   { key: "boq_price_lock", label: "ล็อค / อัปเดตราคา BOQ" },
